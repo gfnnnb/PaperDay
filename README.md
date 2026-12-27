@@ -1,64 +1,72 @@
-![PaperDay · 每天读一篇，按项目整理](docs/images/cover.jpg)
-
 <div align="center">
 
-**[下载 Windows x64 · ZIP](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-Windows-x64.zip)　　[下载 macOS · Apple 芯片 · DMG](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-macOS-arm64.dmg)**
+**简体中文**　·　[English](README.en.md)
 
-[MIT 开源许可](LICENSE)　·　[发行说明](https://github.com/gfnnnb/PaperDay/releases/latest)　·　[Windows 指南](docs/windows.md)　·　[Mac 指南](docs/guide.md)　·　[数据与隐私](docs/privacy.md)　·　[开发与测试](docs/development.md)
+![PaperDay · 每天一篇，读懂前沿研究](docs/images/cover.jpg)
+
+**从你关注的顶会里挑一篇论文。先看中文亮点，想深入再翻译、精读。**
+
+<a href="https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-macOS-arm64.dmg"><img src="docs/images/macos.png" width="189" alt="下载 macOS 14 及以上 Apple 芯片版（DMG）"></a> &nbsp; <a href="https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-Windows-x64.zip"><img src="docs/images/windows.png" width="189" alt="下载 Windows x64 版（ZIP）"></a>
+
+[安装指南](docs/quickstart.md)　·　[版本说明](https://github.com/gfnnnb/PaperDay/releases/latest)　·　[文件校验](https://github.com/gfnnnb/PaperDay/releases/latest/download/SHA256SUMS.txt)　·　[MIT 开源](LICENSE)
 
 </div>
 
-**今天，哪篇论文值得读？** 给 PaperDay 一个研究方向，比如「长视频问答中的关键帧选择」。它会从你选的会议里挑一篇，先用中文讲清楚作者做了什么、发现了什么。想深入就打开原文，读完归入对应项目。
+## 今天读哪一篇？
 
-*One paper at a time. Discover research from top conferences, read highlights in Chinese, and keep a local archive for each project.*
+比如你在做长视频问答，想知道模型怎样从一小时的视频里找到能回答问题的几帧。输入「长视频问答，关键帧选择」，选好会议，PaperDay 会从候选论文中推荐一篇，用中文概括亮点和摘要。
 
-## 从一篇开始
+![macOS 项目书库，左侧按项目整理译文，右侧是论文亮点、中文摘要和阅读操作](docs/images/library.jpg)
 
-| | Windows 轻量版 | macOS 原生版 |
-| --- | --- | --- |
-| 发现 | 手动推荐一篇、粘贴论文链接 | 手动或每日定时推荐、导入链接或 PDF |
-| 阅读 | 中文摘要、全文翻译、实验精读、浏览器查看 PDF | 同样支持翻译和精读，可优先用 WPS 打开 |
-| 整理 | 阅读中优先、隐藏不感兴趣的推荐、按项目归档 | 另有已译待读列表、收藏和 Obsidian 笔记 |
-| 安装 | 解压 ZIP，双击 `PaperDay.exe` | macOS 14+，打开 DMG 后将 App 拖入「应用程序」 |
+**先决定值不值得读。** 可以选择 NeurIPS、ICLR、CVPR、ICML 和 KDD，也可以直接导入已有论文的链接。点「不感兴趣」可隐藏这篇论文，文件和进度仍会保留。
 
-两版都可以选择 **NeurIPS、ICLR、CVPR、ICML、KDD**。手动导入链接、浏览书库和归档无需登录模型。**3.0 安装包已内置 Codex 和文档工具**，点「登录 Codex」并用 ChatGPT 授权后即可推荐、翻译和精读。已有有效登录可直接使用。
+**按需要读深一点。** 翻译会生成可搜索的中文 PDF，尽量保留分栏、图表和公式。精读会整理实验、对比基线和结果，附上原文页码，方便核对。自动下载受限时可以手动关联 PDF。
 
-## 读到哪里，一眼就知道
-
-待读列表把阅读中的论文排在前面。读过的标为已读，没兴趣的可以隐藏。下次打开项目时，接着上次的进度读。
-
-![macOS 项目视图，左侧是已译待读论文，右侧是中文亮点与摘要](docs/images/library.jpg)
+**读完，放回项目里。** 阅读中的论文排在前面。标为已读后，文献记录和已有文件按项目归档。回到项目时就能接着读未完成的论文。
 
 <details>
-<summary>查看 macOS 首页与阅读流程</summary>
+<summary>展开中文 PDF 样张，查看插图、表格和公式</summary>
 
-![PaperDay 原生首页，展示今日论文和常用入口](docs/images/home.jpg)
+使用预置中文文稿和虚构数据，通过 PaperDay 3.0.1 排版生成。样张仅展示版式。
 
-- 选择方向、会议或期刊。首次启动时定时推荐关闭。
-- 先读摘要，感兴趣再下载或关联原文。翻译尽量保留分栏、图表和公式。精读整理关键实验、对比基线和原文页码。
-- 项目页只显示已翻译且还没读完的论文。读完后，文献记录和已有文件按项目归档。改回未读可以撤销自动归档，磁盘文件会保留。
-
-两张界面图均来自 macOS 原生应用，项目和论文为虚构示例。
+![中文 PDF 样张，标出小球触地前后的关键帧，并用公式和表格解释证据覆盖率](docs/images/sample.jpg)
 
 </details>
 
-## 安装与使用
+## 选择适合你的版本
 
-- **Windows x64**　[下载 ZIP](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-Windows-x64.zip)，全部解压后双击 `PaperDay.exe`。保留同目录文件和命令行窗口，浏览器里即可阅读。
-- **Apple 芯片 Mac · macOS 14+**　[下载 DMG](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-macOS-arm64.dmg)，把 PaperDay 拖入「应用程序」后启动。更新前请先退出旧版。
+| | [macOS 原生版](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-macOS-arm64.dmg) | [Windows 轻量版](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-Windows-x64.zip) |
+| --- | --- | --- |
+| 安装 | Apple 芯片，macOS 14 及以上。打开 DMG 拖入「应用程序」 | x64。完整解压 ZIP，双击 `PaperDay.exe` |
+| 推荐 | 手动推荐，或自选时间每天一篇 | 手动推荐 |
+| 阅读 | 本机打开 PDF，可优先使用 WPS | 在浏览器查看或下载 PDF |
+| 整理 | 项目归档、已译待读、收藏、Obsidian 笔记 | 项目归档、待读、隐藏与恢复 |
+| 详细操作 | [Mac 使用指南](docs/guide.md) | [Windows 使用指南](docs/windows.md) |
 
-从 [Releases](https://github.com/gfnnnb/PaperDay/releases/latest) 下载安装包无需编译，也无需另装 Python、Node.js、Chrome 或翻译 Skill。Windows 版未做代码签名，Mac 版临时签名、未经 Apple 公证。请核对下载来源与校验值。遇到 macOS 提示时可参考 [Apple 安全说明](https://support.apple.com/zh-cn/102445)。
+<details>
+<summary>查看 Windows 轻量版书库</summary>
 
-点「登录 Codex」后在浏览器完成 ChatGPT 登录。选一篇论文，确认翻译或精读。PaperDay 会尝试获取原文，受限来源可以手动补选 PDF。中文版尽量保留单双栏、原图表和公式，精读报告标出关键实验、对比基线和证据页码。已有成品可直接阅读。
+![Windows 轻量版的待读论文、研究亮点、PDF 和归档操作](docs/images/windows.jpg)
 
-需要自己构建或维护旧版运行环境时，请看[开发与测试](docs/development.md)。
+</details>
 
-## 使用前须知
+<details>
+<summary>查看 Mac 首页与今日推荐</summary>
 
-- 书库保存在本机。推荐使用研究关键词、候选题录和摘要。翻译与精读在确认后将可提取的论文文字发给 Codex，可能使用订阅额度。请只处理有权分享的内容。
-- Windows 书库在 `%LOCALAPPDATA%\PaperDay`。macOS 新用户的项目和归档在 `~/Documents/PaperDay/`。可选的 Obsidian 自动写入默认关闭。详见[数据与隐私](docs/privacy.md)。
-- 受限来源可能要求手动下载。扫描件需先做 OCR。模型可能误读图表、公式或指标，重要结论请回看原文。
+![Mac 首页示例，在已设定的每日推荐下继续阅读](docs/images/home.jpg)
 
-## 开源许可
+</details>
 
-PaperDay 采用 [MIT 许可证](LICENSE)。欢迎使用、修改和再发布，也可以用于商业项目。复制或分发本软件或其实质性部分时，请保留版权和许可声明。第三方组件按[各自的许可证](docs/components.md)分发。
+*截图中的论文和项目均为虚构示例。*
+
+## 第一次使用
+
+1. 两个安装包均内置 Codex、翻译工具、中文字体和排版引擎，无需编译。Windows 版未签名，Mac 版使用临时签名、未经公证。请先核对[下载来源与校验值](docs/quickstart.md)。
+2. 点击「登录 Codex」，在浏览器里用 ChatGPT 授权。已有有效登录可直接使用。导入链接、浏览书库和归档无需登录。
+3. 设置方向和项目，手动推荐一篇。Mac 定时推荐默认关闭，开启后需要 Mac 已登录、联网且 Codex 登录有效。
+
+书库保存在本机。推荐会向 Codex 发送方向和候选题录、摘要。翻译和精读经确认后会分批发送提取的正文，并使用订阅额度。请只提交有权分享的内容。扫描件需先做 OCR，关键数字及公式请核对原文。详见[数据与隐私](docs/privacy.md)。
+
+## 开源与反馈
+
+PaperDay 采用 [MIT 许可证](LICENSE)。欢迎[反馈问题或建议](https://github.com/gfnnnb/PaperDay/issues)，也欢迎参考[构建与测试](docs/development.md)参与开发。提交截图前请遮住私人论文、项目名和账号信息。第三方组件沿用[各自的许可](docs/components.md)。

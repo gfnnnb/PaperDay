@@ -10,7 +10,12 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT/'scripts/release-files.txt'
-ART = {'Art/Day.png','Art/Night.png','windows/icon.png','docs/images/cover.jpg','docs/images/home.jpg','docs/images/library.jpg'}
+ART = {
+    'Art/Day.png', 'Art/Night.png', 'windows/icon.png',
+    'docs/images/cover.jpg', 'docs/images/cover-en.jpg', 'docs/images/social.jpg',
+    'docs/images/home.jpg', 'docs/images/library.jpg', 'docs/images/windows.jpg',
+    'docs/images/sample.jpg', 'docs/images/macos.png', 'docs/images/windows.png',
+}
 FORBIDDEN = re.compile(
     rb'/Us' rb'ers/[^/\s]+/|/var/' rb'folders/|-----BEGIN [A-Z ]*PRIVATE KEY-----|'
     rb'(?:gh[pousr]_|github_pat_|sk-(?:proj-)?)[A-Za-z0-9_-]{24,}|'
@@ -42,7 +47,9 @@ def check(names):
             if '\x00' in text or FORBIDDEN.search(blob):
                 raise SystemExit('Review private or binary content in '+name)
             if rel.suffix=='.md':
-                for ref in re.findall(r'\]\(([^)\s]+)\)',text):
+                refs = re.findall(r'\]\(([^)\s]+)\)', text)
+                refs.extend(re.findall(r'<(?:a|img)\s+[^>]*?\b(?:href|src)="([^"]+)"', text))
+                for ref in refs:
                     if ref.startswith(('https://','#')): continue
                     target=(path.parent/ref.split('#')[0]).resolve().relative_to(ROOT).as_posix()
                     if target not in names and not any(n.startswith(target+'/') for n in names):

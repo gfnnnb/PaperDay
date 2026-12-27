@@ -1,5 +1,7 @@
 # PaperDay · Windows 轻量版
 
+[快速上手](quickstart.md) · [English quickstart](quickstart.en.md)
+
 ## 安装与登录
 
 [下载 Windows x64 完整包](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-Windows-x64.zip)，选择「全部解压」。进入解压目录，双击 `PaperDay.exe`。**请保留同目录的 `tools`、`paper-translate-html` 等文件。** 建议解压到较短的路径。更新时解压到新目录，已有书库会保留。

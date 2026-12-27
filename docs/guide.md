@@ -1,5 +1,7 @@
 # PaperDay · macOS 使用指南
 
+[快速上手](quickstart.md) · [English quickstart](quickstart.en.md)
+
 使用 Windows 请看 [PaperDay Lite 使用指南](windows.md)。
 
 Apple 芯片 Mac 上的本地论文阅读与推荐应用。首次使用默认为手动模式。打开首页、保存条件、浏览历史不会启动论文检索。
