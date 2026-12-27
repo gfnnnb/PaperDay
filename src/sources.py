@@ -13,8 +13,11 @@ import time
 import unicodedata
 from urllib.parse import urlencode, urlparse
 import xml.etree.ElementTree as ET
+import platform_io
 
-ROOT = Path(os.environ.get("PAPERDAY_HOME", Path.home()/"Library/Application Support/PaperDay"))
+DEFAULT_ROOT = (Path(os.environ.get('LOCALAPPDATA',Path.home()/'AppData/Local'))/'PaperDay'
+                if platform_io.WINDOWS else Path.home()/'Library/Application Support/PaperDay')
+ROOT = Path(os.environ.get("PAPERDAY_HOME", DEFAULT_ROOT))
 CACHE = ROOT / 'cache'
 HOSTS = {'NeurIPS':'neurips.cc', 'ICLR':'iclr.cc', 'CVPR':'cvpr.thecvf.com', 'ICML':'icml.cc'}
 CONFERENCES = (*HOSTS,'KDD')
@@ -38,16 +41,21 @@ def fetch(url, age=86400, timeout=28, refresh=False):
     CACHE.mkdir(parents=True, exist_ok=True)
     name = CACHE / hashlib.sha256(url.encode()).hexdigest()
     if not refresh and name.exists() and time.time()-name.stat().st_mtime < age:
-        return name.read_text()
-    p = subprocess.run(['/usr/bin/curl','-q','--proto','=https','-fsSL','--compressed','--max-time',str(timeout),
-        '--connect-timeout','9','--max-filesize','45000000','-A','PaperDay/1.0 (macOS; research reading app)',url],
-        capture_output=True,timeout=timeout+4)
+        return name.read_text(encoding='utf-8')
+    # Some inbox Windows curl builds do not support --compressed.
+    compression=[] if platform_io.WINDOWS else ['--compressed']
+    try:
+        p = subprocess.run([platform_io.curl_path(),'-q','--proto','=https','-fsSL',*compression,'--max-time',str(timeout),
+            '--connect-timeout','9','--max-filesize','45000000','-A',platform_io.user_agent('1.0'),url],
+            capture_output=True,timeout=timeout+4)
+    except OSError as exc:
+        raise UserError('无法启动系统 curl，请检查安装。') from exc
     if p.returncode:
         raise UserError('未能读取 '+urlparse(url).hostname+'，请稍后重试')
     data = p.stdout.decode('utf-8',errors='replace')
     if not data.strip() or 'Challenge verification required' in data:
         raise UserError('来源暂时不可用')
-    with tempfile.NamedTemporaryFile(mode='w',dir=CACHE,delete=False) as tmp:
+    with tempfile.NamedTemporaryFile(mode='w',encoding='utf-8',newline='',dir=CACHE,delete=False) as tmp:
         tmp.write(data)
     os.replace(tmp.name,name)
     return data

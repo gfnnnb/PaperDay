@@ -1,31 +1,54 @@
+![PaperDay · 每天读一篇，按项目整理](docs/images/cover.jpg)
+
 <div align="center">
 
-# PaperDay
+**[Windows 轻量版](docs/windows.md)　·　[macOS 原生版](#macos-原生版)　·　[下载源码](https://github.com/gfnnnb/PaperDay/archive/refs/heads/main.zip)**
 
-每天读一篇，按项目积累自己的论文库。
-
-**macOS 14+ · Apple 芯片 · SwiftUI · 中文阅读**
-
-[快速开始](#快速开始) · [使用指南](docs/guide.md) · [数据与隐私](docs/privacy.md) · [开发与测试](docs/development.md)
+[使用指南](docs/guide.md)　·　[数据与隐私](docs/privacy.md)　·　[开发与测试](docs/development.md)
 
 </div>
 
-![PaperDay 首页，展示今日论文和常用入口](docs/images/home.jpg)
+**今天，哪篇论文值得读？** 给 PaperDay 一个研究方向，比如「长视频问答中的关键帧选择」。它会从你选的会议里挑一篇，先用中文讲清楚作者做了什么、发现了什么。想深入就打开原文，读完归入对应项目。
 
-PaperDay 从你指定的会议和方向挑选论文。先看中文摘要和亮点，感兴趣再翻译或精读。项目里只展示已经翻译、还没读完的论文，读完后自动归档。
+*One paper at a time. Discover research from top conferences, read highlights in Chinese, and keep a local archive for each project.*
 
-## 一篇论文的阅读流程
+## 从一篇开始
 
-1. **选方向**　选择 NeurIPS、ICLR、CVPR、ICML 或 KDD，填入研究关键词和项目名。可以手动获取一篇，也可以设定每天的推荐时间。
-2. **快速判断**　先看基于公开摘要整理的亮点。不感兴趣就隐藏，已经读过就归档。想继续读时再下载 PDF，也可以关联本机原文。
-3. **按需阅读**　翻译生成可搜索的中文 PDF，尽量保留单双栏、图表和公式。精读单独整理实验、基线和原文页码。PDF 优先用 WPS 打开，也支持系统默认阅读器。
-4. **按项目整理**　阅读中的论文排在前面。标为已读后，文献记录和已有文件会按项目归档。改回未读可撤销自动归档，手动归档和磁盘文件会保留。
+| | Windows 轻量版 · 预览 | macOS 原生版 |
+| --- | --- | --- |
+| 发现 | 手动推荐一篇、粘贴论文链接 | 手动或每日定时推荐、导入链接或 PDF |
+| 阅读 | 中文摘要、论文亮点、浏览器打开原文 | 另有中文 PDF 翻译、实验精读和 WPS 打开 |
+| 整理 | 阅读中优先、隐藏不感兴趣的推荐、按项目归档 | 另有已译待读列表、收藏和 Obsidian 笔记 |
+| 启动 | [下载 Windows x64 预览包](docs/windows.md) | [在 Apple 芯片 Mac 上构建](#macos-原生版) |
 
-![项目视图，左侧为已译待读列表，右侧为论文亮点和中文摘要](docs/images/library.jpg)
+两版都可以选择 **NeurIPS、ICLR、CVPR、ICML、KDD**。手动导入链接、浏览书库和归档无需登录模型。AI 推荐使用本机已通过 ChatGPT 登录的 [Codex CLI](https://developers.openai.com/codex/cli/)。
 
-两张示意图都由应用的原生界面生成。论文和项目是虚构示例，首次启动时定时推荐关闭。
+## 读到哪里，一眼就知道
 
-## 快速开始
+待读列表把阅读中的论文排在前面。读过的标为已读，没兴趣的可以隐藏。下次打开项目时，接着上次的进度读。
+
+![macOS 项目视图，左侧是已译待读论文，右侧是中文亮点与摘要](docs/images/library.jpg)
+
+<details>
+<summary>查看 macOS 首页与阅读流程</summary>
+
+![PaperDay 原生首页，展示今日论文和常用入口](docs/images/home.jpg)
+
+- 选择方向、会议或期刊。首次启动时定时推荐关闭。
+- 先读摘要，感兴趣再下载或关联原文。翻译尽量保留分栏、图表和公式。精读整理关键实验、对比基线和原文页码。
+- 项目页只显示已翻译且还没读完的论文。读完后，文献记录和已有文件按项目归档。改回未读可以撤销自动归档，磁盘文件会保留。
+
+两张界面图均来自 macOS 原生应用，项目和论文为虚构示例。
+
+</details>
+
+## Windows 轻量版
+
+解压 **PaperDay-Windows-x64** 并双击 `PaperDay.exe`，在默认浏览器里使用。已安装 Python 3.11+ 的用户也可以解压源码，双击 `PaperDay.cmd`。书库保存在本机，轻量版不会创建定时任务。
+
+[查看下载入口、首次推荐和存储位置 →](docs/windows.md)
+
+## macOS 原生版
 
 在 Apple 芯片 Mac 上准备带 macOS 26 或更新 SDK 的 Xcode 或命令行工具，确认系统提供 `/usr/bin/python3`。在解压后的源码根目录运行以下命令。
 
@@ -48,6 +71,6 @@ open build/PaperDay.app
 ## 使用前须知
 
 - 书库保存在本机。推荐使用研究关键词、候选题录和摘要。翻译与精读在确认后将可提取的论文文字发给 Codex，可能使用订阅额度。请只处理有权分享的内容。
-- 新用户的项目和归档在 `~/Documents/PaperDay/`。可选的 Obsidian 自动写入默认关闭。详见[数据与隐私](docs/privacy.md)。
+- Windows 书库在 `%LOCALAPPDATA%\PaperDay`。macOS 新用户的项目和归档在 `~/Documents/PaperDay/`。可选的 Obsidian 自动写入默认关闭。详见[数据与隐私](docs/privacy.md)。
 - 受限来源可能要求手动下载。扫描件需先做 OCR。模型可能误读图表、公式或指标，重要结论请回看原文。
 - 主项目许可证尚未确定。组件来源与各自的许可说明见[依赖与素材](docs/components.md)。

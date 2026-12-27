@@ -1,6 +1,6 @@
 """Remove one paper. Move files as one recoverable group, never unlink a PDF."""
 from contextlib import ExitStack
-import fcntl
+import platform_io
 import json
 import os
 from pathlib import Path
@@ -55,7 +55,7 @@ def archive_copies(p,base):
     # Entries may span the active project and its archived copy after a restore.
     roots={path.relative_to(root).parts:path.resolve() for path in folders}
     names=archive_names(p,base)
-    manifest=json.loads(ledger.read_text()) if ledger.is_file() else dict(legacy=True,files={})
+    manifest=json.loads(ledger.read_text(encoding='utf-8')) if ledger.is_file() else dict(legacy=True,files={})
     found={}
     protected=False
     for rel,fingerprint in manifest['files'].items():
@@ -111,6 +111,7 @@ def restore(stage,moves):
 
 
 def remove(db,msg):
+    if platform_io.WINDOWS:raise UserError('Windows 轻量版不支持移除本地文件。')
     if msg.get('confirmed') is not True:raise UserError('请先确认移除论文。')
     uid=msg['uid']
     base=reading.folder(uid)
@@ -132,8 +133,8 @@ def remove(db,msg):
             if base.exists():
                 lockpath=base/'document.lock'
                 if not base.is_dir() or lockpath.is_symlink():raise UserError('论文文件夹异常，未执行移除。')
-                lock=locks.enter_context(lockpath.open('a'))
-                try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                lock=locks.enter_context(lockpath.open('a+b'))
+                try:platform_io.lock_exclusive(lock)
                 except BlockingIOError:raise UserError('这篇论文正在处理，请稍后再试。')
             copies,protected=archive_copies(p,base)
             # A shared archive record must stay available to the other entry.

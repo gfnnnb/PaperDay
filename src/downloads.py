@@ -3,6 +3,7 @@ import re
 import subprocess
 import time
 from urllib.parse import urlsplit
+import platform_io
 
 from sources import UserError
 
@@ -60,15 +61,17 @@ def fetch_pdf(url, dest):
         dest.unlink(missing_ok=True)
         try:
             response = subprocess.run([
-                '/usr/bin/curl', '-q', '--globoff', '-sS', '--proto', '=https',
+                platform_io.curl_path(), '-q', '--globoff', '-sS', '--proto', '=https',
                 '--max-filesize', str(MAX_BYTES), '--connect-timeout', '8',
-                '--max-time', str(remaining), '-A', 'PaperDay/2.3 (macOS; research reading app)',
+                '--max-time', str(remaining), '-A', platform_io.user_agent('2.3'),
                 '-H', 'Accept: application/pdf, application/octet-stream;q=0.9, */*;q=0.5',
                 '-o', str(dest), '-w', '%{http_code}\n%{redirect_url}', '--', url
             ], capture_output=True, timeout=remaining + 2)
         except subprocess.TimeoutExpired:
             raise NeedsPDF('下载超时')
-        status, _, location = response.stdout.decode('utf-8', 'replace').strip().partition('\n')
+        except OSError as exc:
+            raise NeedsPDF('无法启动系统 curl，请在浏览器中下载。') from exc
+        status, _, location = response.stdout.decode('utf-8', 'replace').replace('\r\n','\n').strip().partition('\n')
         if response.returncode == 63:
             raise NeedsPDF('文件超过 100 MB')
         if status in ('401', '403', '429') or (location and '/challenge' in location):

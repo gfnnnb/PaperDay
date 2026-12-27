@@ -1,6 +1,6 @@
 """User-initiated PDF operations. Never used by daily generation."""
 from contextlib import contextmanager
-import fcntl
+import platform_io
 import hashlib
 import json
 import os
@@ -18,16 +18,22 @@ import reports
 import translation_skill
 from sources import ROOT, UserError
 
-ARCHIVE = (ROOT / 'archive' if os.getenv('PAPERDAY_HOME')
+ARCHIVE = (ROOT / 'archive' if platform_io.WINDOWS or os.getenv('PAPERDAY_HOME')
            else Path.home() / 'Documents/PaperDay')
 
 def project_name(value):
     if not isinstance(value,str):raise UserError('请输入项目名称。')
     name=unicodedata.normalize('NFC',value.strip())
+    if platform_io.WINDOWS and (re.search(r'[<>"|?*]',name) or reserved_name(name)):
+        raise UserError('请避开 Windows 保留名称和字符 < > " | ? *。')
     if (len(name)>60 or name.startswith('.') or name.endswith('.') or
             re.search(r'[\x00-\x1f\x7f/:\\]',name)):
         raise UserError('项目名最多 60 个字符，不能以点开头或结尾，也不能包含路径分隔符或冒号。')
     return name
+
+def reserved_name(name):
+    stem=name.partition('.')[0].rstrip(' ')
+    return bool(re.fullmatch(r'CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|(?:COM|LPT)[1-9¹²³]',stem,re.I))
 
 def project_root(project,*,archived=False):
     name=project_name(project)
@@ -48,7 +54,13 @@ def archive_root(project):
     return project_root(project,archived=True)
 
 def files(p):
-    stem=clean(p['title'],158)+'_'+clean(p['venue'],42)
+    if platform_io.WINDOWS:
+        # Keep room for project names and collision suffixes under MAX_PATH.
+        suffix=hashlib.sha256(p['title'].encode()).hexdigest()[:10]
+        stem=clean(p['title'],62)+'_'+clean(p['venue'],16)+'_'+suffix
+        if reserved_name(stem):stem='_'+stem
+    else:
+        stem=clean(p['title'],158)+'_'+clean(p['venue'],42)
     return {'open':stem+'.pdf', 'translate':stem+'_中文版.pdf', 'review':stem+'_实验精读.pdf'}
 DIRECTORIES = {'open':'论文原文','translate':'翻译PDF','review':'精读笔记'}
 def folder(uid):
@@ -150,7 +162,10 @@ def copy_unique(src,dest,created=None):
         for n in range(1,1000):
             option=dest if n==1 else dest.with_name(dest.stem+' ('+str(n)+')'+dest.suffix)
             try:
-                os.link(staging,option)
+                # Windows rename to an existing target fails, even on volumes
+                # without hard links. POSIX rename could overwrite the target.
+                if os.name=='nt': os.rename(staging,option)
+                else: os.link(staging,option)
                 if created is not None: created[str(option.relative_to(ARCHIVE))]=fingerprint
                 return option
             except FileExistsError:
@@ -173,7 +188,7 @@ def publish(p,base,manifest=None):
     ledger=base/'archive-files.json'
     if ledger.is_symlink():raise UserError('无法核实文件记录。')
     if manifest is None:
-        manifest=(json.loads(ledger.read_text()) if ledger.is_file()
+        manifest=(json.loads(ledger.read_text(encoding='utf-8')) if ledger.is_file()
                   else dict(legacy=bool(p.get('recordPath')),files={}))
     created=manifest['files']
     prior=set(created)
@@ -205,11 +220,11 @@ def _write_files(p,base,root,ledger,manifest):
         saved[task]=copy_unique(src,root/DIRECTORIES[task]/name,created)
     info=base/'文献记录.md'
     if info.is_symlink():raise UserError('无法核实文献记录。')
-    info.write_text(record_text(p))
+    info.write_text(record_text(p),encoding='utf-8')
     saved['record']=copy_unique(info,root/'文献记录'/(stem+'.md'),created)
     with tempfile.TemporaryDirectory(dir=base) as tmp:
         stage=Path(tmp)/'ledger'
-        stage.write_text(json.dumps(manifest,ensure_ascii=False))
+        stage.write_text(json.dumps(manifest,ensure_ascii=False),encoding='utf-8')
         stage.replace(ledger)
     return saved
 
@@ -368,8 +383,8 @@ def document_lock(uid):
     if base.is_symlink() or base.parent.is_symlink() or (base/'document.lock').is_symlink():
         raise UserError('请检查论文文件夹。')
     base.mkdir(exist_ok=True,parents=True)
-    with (base/'document.lock').open('a') as lock:
-        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    with (base/'document.lock').open('a+b') as lock:
+        try: platform_io.lock_exclusive(lock)
         except BlockingIOError: raise UserError('这篇论文正在处理，请稍后再试。')
         yield base
 

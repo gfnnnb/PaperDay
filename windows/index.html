@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="paperday-token" content="__PAPERDAY_TOKEN__">
+<link rel="icon" href="/icon.png">
+<link rel="stylesheet" href="/styles.css">
+<title>PaperDay · 论文阅读</title>
+<script defer src="/app.js"></script>
+</head>
+<body>
+<svg class="sprites" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24"><path d="M5 12H3v9h18v-9h-2M12 3v12m-5-5 5 5 5-5"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M10 3Q11 12 19 13Q11 14 10 23Q9 14 1 13Q9 12 10 3M19 0Q19 5 24 6Q19 7 19 12Q18 7 13 6Q18 5 19 0Z"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="m5 19 14-14M6 5h13v13"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.25" cy="10.25" r="7.25"/><path d="m15.7 15.7 5 5"/></symbol>
+  <symbol id="i-done" viewBox="0 0 24 24"><path d="m4 12 5 5 11-11"/></symbol>
+</svg>
+<header>
+  <button class="brand" id="brand" aria-label="PaperDay 首页"><img width="45" height="45" src="/icon.png" alt="">PaperDay<small>Lite</small></button>
+  <nav aria-label="常用操作">
+    <button id="import"><svg><use href="#i-import"/></svg>导入链接</button>
+    <button id="libraryBtn" class="glass"><svg><use href="#i-book"/></svg>论文库</button>
+    <button id="newBtn" class="primary" hidden><svg><use href="#i-spark"/></svg>新推荐</button>
+  </nav>
+</header>
+<main>
+  <section id="start" hidden>
+    <form id="query" class="glass">
+      <button type="button" class="close" id="cancelNew" aria-label="返回论文库" hidden><svg><use href="#i-close"/></svg></button>
+      <h1>今天想读什么？</h1>
+      <label>研究方向
+        <input name="topic" id="topic" placeholder="例如，多模态大模型" maxlength="200" autocomplete="off" required>
+      </label>
+      <div class="fields">
+        <label>项目 <small>可选</small><input name="project" id="project" list="projects" placeholder="不分组" maxlength="60"></label>
+        <label>年份<select id="year" name="year"><option value="latest">最新一届</option></select></label>
+      </div>
+      <fieldset><legend>关注会议</legend><div id="conferences"></div></fieldset>
+      <button class="primary submit" id="generate"><svg><use href="#i-spark"/></svg><span>推荐一篇</span></button>
+      <p class="hint">仅点击后检索。研究方向和候选题录会发给 Codex，使用订阅额度。</p>
+      <p class="error" role="alert" id="queryError"></p>
+    </form>
+  </section>
+  <section id="library" hidden>
+    <aside class="glass">
+      <div class="segments" aria-label="书库分类">
+        <button data-view="queue">待读</button><button data-view="archive">已归档</button><button data-view="hidden">已隐藏</button>
+      </div>
+      <div id="filters">
+        <div class="search"><svg><use href="#i-search"/></svg><input id="search" type="search" placeholder="搜索论文" aria-label="搜索论文"></div>
+        <select id="projectFilter" aria-label="按项目筛选"><option value="">所有项目</option></select>
+      </div>
+      <div id="items"></div>
+    </aside>
+    <article>
+      <div class="scroll" id="articleBody"></div>
+      <footer id="actions"></footer>
+    </article>
+  </section>
+  <div id="loading" role="status">正在打开论文库…</div>
+</main>
+<dialog id="importBox" class="glass" aria-labelledby="importTitle">
+  <form id="intake">
+    <button class="close" id="cancelImport" type="button" aria-label="关闭导入"><svg><use href="#i-close"/></svg></button>
+    <h2 id="importTitle">导入论文</h2>
+    <label>论文链接或编号<input name="link" placeholder="arXiv、DOI 或 OpenReview" maxlength="500" required autofocus></label>
+    <label>论文标题 <small>获取不到题录时可补填</small><input name="title" maxlength="1000"></label>
+    <label>项目 <small>可选</small><input name="project" list="projects" maxlength="60" placeholder="不分组"></label>
+    <button class="primary submit" id="addPaper">导入论文库</button>
+    <p class="hint">仅向论文来源查询题录，不调用模型。</p>
+    <p class="error" id="importError" role="alert"></p>
+  </form>
+</dialog>
+<datalist id="projects"></datalist>
+<div id="toast" role="status" hidden></div>
+</body>
+</html>

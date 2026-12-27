@@ -7,3 +7,4 @@ PaperDay 主项目尚未选定许可证。下面的组件各自保留来源和�
 - PDF 工具还使用 Pillow 和 ReportLab。翻译排版需要 Node.js、marked、KaTeX、Playwright 和本机 Chrome。版本约束及锁文件在 [scripts](../scripts/) 中。第三方依赖通过安装脚本在本机安装。
 - 应用背景的创作说明见 [Art](../Art/README.md)。应用图标由 [Swift 源码](../src/Icon.swift) 构建。文档图片来自原生界面的虚构示例。
 - Codex、ChatGPT、WPS、Obsidian 与 Chrome 由用户另行安装或登录。PaperDay 不分发其安装包或账号凭据。
+- Windows 轻量版的源码入口只需要 Python 标准库。预览包由 [PyInstaller](https://pyinstaller.org/en/v6.16.0/usage.html) 构建，包含 Python 运行时。Pillow 仅用于构建图标，打包时排除 Pillow、PyMuPDF 和 ReportLab。

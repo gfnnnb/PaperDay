@@ -1,4 +1,4 @@
-name: macOS checks
+name: PaperDay checks
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -21,3 +21,44 @@ jobs:
         run: ./tests/project-queue.zsh
       - name: Build and verify the signed bundle
         run: ./build.sh
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    env:
+      PAPERDAY_HOME: ${{ github.workspace }}/build/test-library
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Check the Windows interface
+        run: node --check windows/app.js
+      - name: Check paths, locking and Codex detection
+        run: python -X utf8 -IB tests/test_platform.py
+      - name: Test recommendations, reading and archives offline
+        run: python -X utf8 -IB tests/test_windows.py
+      - name: Test the source launcher
+        run: python -X utf8 -IB tests/smoke_windows.py PaperDay.cmd
+      - name: Install packaging tools
+        run: python -m pip install pyinstaller==6.16.0 pillow==12.2.0
+      - name: Build PaperDay Lite
+        run: >-
+          python -m PyInstaller --clean --noconfirm --onefile --console
+          --name PaperDay --icon windows/icon.png --python-option "X utf8"
+          --paths src --exclude-module PIL --exclude-module pymupdf --exclude-module reportlab
+          --add-data "windows/index.html:windows" --add-data "windows/app.js:windows"
+          --add-data "windows/styles.css:windows" --add-data "windows/icon.png:windows"
+          --add-data "Art/Day.png:Art" windows/server.py
+      - name: Start the executable and check the local library
+        run: python -X utf8 -IB tests/smoke_windows.py dist/PaperDay.exe
+      - name: Save Windows preview
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaperDay-Windows-x64
+          path: dist/PaperDay.exe
+          if-no-files-found: error

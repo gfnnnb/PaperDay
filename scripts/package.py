@@ -10,7 +10,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT/'scripts/release-files.txt'
-ART = {'Art/Day.png','Art/Night.png','docs/images/home.jpg','docs/images/library.jpg'}
+ART = {'Art/Day.png','Art/Night.png','windows/icon.png','docs/images/cover.jpg','docs/images/home.jpg','docs/images/library.jpg'}
 FORBIDDEN = re.compile(
     rb'/Us' rb'ers/[^/\s]+/|/var/' rb'folders/|-----BEGIN [A-Z ]*PRIVATE KEY-----|'
     rb'(?:gh[pousr]_|github_pat_|sk-(?:proj-)?)[A-Za-z0-9_-]{24,}|'
@@ -36,7 +36,7 @@ def check(names):
             if not blob.startswith((b'\x89PNG\r\n\x1a\n',b'\xff\xd8\xff')):
                 raise SystemExit('Expected a PNG or JPEG: '+name)
         else:
-            if rel.suffix not in {'.md','.swift','.plist','.sh','.zsh','.py','.js','.cjs','.css','.json','.yml','.txt'} and name not in {'.gitignore','src/paper-translate-html/LICENSE','LICENSE'}:
+            if rel.suffix not in {'.md','.html','.cmd','.swift','.plist','.sh','.zsh','.py','.js','.cjs','.css','.json','.yml','.txt'} and name not in {'.gitignore','src/paper-translate-html/LICENSE','LICENSE'}:
                 raise SystemExit('Unreviewed file type: '+name)
             text = blob.decode('utf-8')
             if '\x00' in text or FORBIDDEN.search(blob):

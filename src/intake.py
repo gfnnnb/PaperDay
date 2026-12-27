@@ -1,6 +1,6 @@
 """Manual imports never create recommendation issues or send PDF contents to a model."""
 import json
-import fcntl
+import platform_io
 from contextlib import ExitStack
 import hashlib
 import datetime
@@ -75,7 +75,7 @@ def metadata(kind,key,url):
             cache=sources.CACHE/hashlib.sha256(address.encode()).hexdigest()
             if not cache.is_file():continue
             try:
-                row=next(x for x in json.loads(cache.read_text())['results'] if x.get('paper_url')==url)
+                row=next(x for x in json.loads(cache.read_text(encoding='utf-8'))['results'] if x.get('paper_url')==url)
                 if text(row.get('name')):
                     return paper('NeurIPS',y,text(row['name']),url,
                           authors=' · '.join(text(a.get('fullname')) for a in (row.get('authors') or [])[:40]),
@@ -169,8 +169,8 @@ def classify(db,uid,value,project=None):
         if base.is_symlink() or base.parent.is_symlink() or (base/'document.lock').is_symlink():
             raise UserError('请检查论文文件夹。')
         base.mkdir(exist_ok=True,parents=True)
-        lock=stack.enter_context((base/'document.lock').open('a'))
-        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        lock=stack.enter_context((base/'document.lock').open('a+b'))
+        try:platform_io.lock_exclusive(lock)
         except BlockingIOError:raise UserError('这篇论文正在处理，请稍后再试。')
         prior=None
         changed=False

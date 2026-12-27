@@ -1,7 +1,7 @@
 """PaperDay local edition storage and foreground/background entry point."""
 from contextlib import ExitStack
 import datetime as dt
-import fcntl
+import platform_io
 import json
 import os
 from pathlib import Path
@@ -43,7 +43,7 @@ def connect():
             CHECK(reason IN ('seen','dislike')),previous INTEGER NOT NULL);
     ''')
     # Test libraries never migrate or write to the user's Documents folder.
-    if not os.getenv('PAPERDAY_HOME') and ROOT == Path.home()/'Library/Application Support/PaperDay':
+    if not platform_io.WINDOWS and not os.getenv('PAPERDAY_HOME') and ROOT == Path.home()/'Library/Application Support/PaperDay':
         reading.ARCHIVE = archive_location(db, Path.home()/'Documents')
     return db
 
@@ -173,7 +173,7 @@ def state(db, include_login=True):
         p['pdf']=reading.pdf_link(p)
         p.update(reading.availability(p))
     return dict(config=cfg,profiles=profiles(db),revision=revision(db),issues=issues,papers=papers,today=nowday(),connected=model.connected() if include_login else None,
-        archiveRoot=str(reading.ARCHIVE/'已归档'),journals=list(JOURNALS),conferences=list(CONFERENCES),error=pref(db,'scheduledError',''),scheduled=PLIST.exists() and cfg['auto'])
+        archiveRoot=str(reading.ARCHIVE/'已归档'),journals=list(JOURNALS),conferences=list(CONFERENCES),error=pref(db,'scheduledError',''),scheduled=not platform_io.WINDOWS and PLIST.exists() and cfg['auto'])
 
 def validate(data):
     cfg={k:data[k] for k in DEFAULT}
@@ -195,6 +195,7 @@ def validate(data):
 
 def schedule(cfg):
     # Invoked only when the user changes the opt-in time or switch.
+    if platform_io.WINDOWS: raise UserError('Windows 轻量版仅支持手动推荐。')
     if os.getenv('PAPERDAY_HOME'): raise UserError('测试环境中不会安装定时任务。')
     domain='gui/'+str(os.getuid())
     def launch(*args):
@@ -234,8 +235,9 @@ def save_config(db,data):
         if not cfg['auto']: put(db,'scheduledError','')
 
 def generate(db,daily=False,manual=None):
-    with open(ROOT/'generating.lock','a') as lock:
-        try: fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    if daily and platform_io.WINDOWS: raise UserError('Windows 轻量版仅支持手动推荐。')
+    with open(ROOT/'generating.lock','a+b') as lock:
+        try: platform_io.lock_exclusive(lock)
         except BlockingIOError: raise UserError('已有一期正在生成，请稍后查看。')
         cfg=pref(db,'config',DEFAULT) if daily or manual is None else manual
         if daily and (not cfg['auto'] or pref(db,'lastDaily','')==nowday() or
@@ -245,7 +247,12 @@ def generate(db,daily=False,manual=None):
             if not cfg['venues'] or any(v not in CONFERENCES for v in cfg['venues']):
                 raise UserError('定时推荐只支持顶会论文，请检查已选择的会议。')
             cfg=dict(cfg,count=1)
-        if not model.connected(): raise UserError('请在 Codex 中使用 ChatGPT 账号登录，再点生成。')
+        if not model.connected():
+            if platform_io.WINDOWS:
+                if not model.codex_command():
+                    raise UserError('未找到 Codex CLI，请检查安装和 PATH，然后重启 PaperDay。')
+                raise UserError('请在终端运行 codex login，使用 ChatGPT 登录后再试。')
+            raise UserError('请在 Codex 中使用 ChatGPT 账号登录，再点生成。')
         terms=model.terms_for(cfg['topic'],progress)
         progress('正在读取所选会议和期刊的公开目录')
         pool,notes,volumes=collect(cfg,terms)
@@ -285,7 +292,7 @@ def generate(db,daily=False,manual=None):
                 paper['project']=project
                 try:reading.file_project(paper)
                 except (OSError,UserError):
-                    notes.append('已在 App 内分项目保存，访达副本未写入，可稍后归档。')
+                    notes.append('已在 App 内分项目保存，本地副本未写入，可稍后归档。')
             idx=db.execute('insert into issues(day,data) values(?,?)',(nowday(),dump(info))).lastrowid
             for paper in chosen:
                 db.execute('insert into papers(uid,issue,content) values(?,?,?)',(paper['uid'],idx,dump(paper)))
