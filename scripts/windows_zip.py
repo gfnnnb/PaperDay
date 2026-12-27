@@ -18,7 +18,8 @@ def build():
         raise SystemExit('Build the Windows ZIP on Windows x64.')
     out=ROOT/'dist'
     out.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory() as tmp:
+    # PyInstaller computes paths relative to the spec. TEMP can be on another drive.
+    with tempfile.TemporaryDirectory(dir=out) as tmp:
         stage=Path(tmp)
         folder=stage/'bin'
         run('scripts/freeze.py',stage)
