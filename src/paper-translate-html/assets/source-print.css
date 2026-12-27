@@ -1,0 +1,24 @@
+html,body {margin:0!important;padding:0!important;color:#111!important;background:white!important}
+main {width:auto!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important}
+main .source-page {display:flow-root;margin:0;break-before:page;column-fill:balance;color:#111;text-align:justify;overflow-wrap:anywhere}
+main .source-page:first-child {break-before:auto}
+main .source-page :is(h1,h2,h3,h4) {color:inherit;font-family:var(--paper-font);margin:.6em 0 .23em;line-height:1.32;border:0;padding:0;letter-spacing:0}
+main .source-page h1 {column-span:all;text-align:center;font-size:1.8em!important;line-height:1.27;margin:0 auto 7pt;text-wrap:balance}
+main .source-page h2 {font-size:1.28em!important}
+main .source-page h3 {font-size:1.13em!important}
+main .source-page h4 {font-size:1.02em!important}
+main .source-page p {font-size:inherit;line-height:inherit;margin:var(--space) 0;text-align:justify;orphans:2;widows:2}
+main .source-page p:has(>em:only-child) {font-size:.8em;line-height:1.18;margin:1pt 0;break-inside:auto;text-align:left}
+main .source-page .authors {column-span:all;font:inherit;font-size:.95em;line-height:1.32;text-align:center;margin:4pt 0 12pt;color:inherit}
+.people {display:flex;justify-content:space-evenly;gap:6pt}
+.people span {flex:1}
+main .source-page .span {column-span:all}
+main .source-page .figure {margin:4pt auto!important;break-inside:avoid}
+main .source-page .figure img {max-height:calc(var(--height)*.76)!important;width:var(--figure-width,100%)!important;height:auto!important;object-fit:contain;margin:2pt auto!important}
+main .source-page .figure p {font:inherit;font-size:.9em;line-height:1.28;margin:2pt 0;color:#111;font-weight:600}
+main .source-page .equation,main .source-page .katex-display {margin:3pt auto!important;break-inside:avoid}
+main .source-page .formula img {max-width:100%;margin:1pt auto!important}
+.source-page .algorithm,.source-page .prompt {break-inside:avoid;border-block:.7pt solid;font-size:.93em;margin:5pt 0;padding:3pt}
+main .source-page .algorithm p,main .source-page .prompt p {margin:1pt 0;line-height:1.27;text-align:left}
+.source-page .prompt {border:.8pt solid #9797e3;border-radius:3pt;padding:5pt;background:#f8f8ff}
+.source-page .prompt p:first-child,.algorithm p:first-child {font-weight:bold;border-bottom:.5pt solid;padding-bottom:2pt}

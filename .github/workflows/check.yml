@@ -1,0 +1,23 @@
+name: macOS checks
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  local:
+    runs-on: macos-26
+    timeout-minutes: 15
+    env:
+      PAPERDAY_HOME: ${{ github.workspace }}/build/test-library
+      PAPERDAY_RUNTIME: ${{ github.workspace }}/build/test-runtime
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Check the source distribution
+        run: /usr/bin/python3 -IB scripts/package.py
+      - name: Run standard-library tests
+        run: /usr/bin/python3 -IB -m unittest discover -s tests -v
+      - name: Check project queues and PDF reader selection
+        run: ./tests/project-queue.zsh
+      - name: Build and verify the signed bundle
+        run: ./build.sh
