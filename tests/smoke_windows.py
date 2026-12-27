@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import signal
 import socket
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -40,14 +41,39 @@ def wait_for_port(process, log):
     raise TimeoutError('PaperDay did not print its loopback URL within 90 seconds.')
 
 
-def verify(port, home):
-    def request(path, mime, token=None):
+def sample_pdf():
+    """One-page, text-based synthetic PDF. Do not depend on the engine under test."""
+    stream = b'BT /F1 12 Tf 30 140 Td (Offline PaperDay sample) Tj ET\n'
+    objects = [
+        b'<< /Type /Catalog /Pages 2 0 R >>',
+        b'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+        b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] '
+        b'/Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>',
+        b'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+        b'<< /Length %d >>\nstream\n' % len(stream) + stream + b'endstream',
+    ]
+    body = b'%PDF-1.4\n'
+    offsets = []
+    for n, item in enumerate(objects, 1):
+        offsets.append(len(body))
+        body += b'%d 0 obj\n' % n + item + b'\nendobj\n'
+    start = len(body)
+    body += b'xref\n0 6\n0000000000 65535 f \n'
+    body += b''.join(b'%010d 00000 n \n' % offset for offset in offsets)
+    return body + b'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n%d\n' % start + b'%%EOF\n'
+
+
+def verify(port, home, with_pdf=False):
+    def request(path, mime, token=None, body=None):
         with closing(http.client.HTTPConnection('127.0.0.1', port, timeout=10)) as client:
             if token is None:
                 client.request('GET', path)
             else:
-                client.request('POST', path, b'{"action":"state"}', {
-                    'Origin': f'http://127.0.0.1:{port}', 'Content-Type': 'application/json',
+                body = body if body is not None else dict(action='state')
+                raw = isinstance(body, bytes)
+                client.request('POST', path, body if raw else json.dumps(body).encode(), {
+                    'Origin': f'http://127.0.0.1:{port}',
+                    'Content-Type': 'application/pdf' if raw else 'application/json',
                     'X-PaperDay-Token': token,
                 })
             response = client.getresponse()
@@ -65,11 +91,43 @@ def verify(port, home):
     for name in ('/day.png', '/icon.png'):
         if not request(name, 'image/png').startswith(b'\x89PNG\r\n\x1a\n'):
             raise RuntimeError(f'Invalid PNG: {name}')
-    state = json.loads(request('/api', 'application/json', tokens[0].decode('ascii')))
+    token = tokens[0].decode('ascii')
+
+    def api(action, **fields):
+        return json.loads(request('/api', 'application/json', token, dict(action=action, **fields)))
+
+    state = api('state')
     if state['papers'] != [] or not (home / 'library.sqlite3').is_file():
         raise RuntimeError('Expected a new, empty library in the isolated directory.')
     if set(state['conferences']) != {'NeurIPS', 'CVPR', 'ICLR', 'ICML', 'KDD'}:
         raise RuntimeError('Unexpected conference list.')
+    if not with_pdf:
+        return
+    if not state.get('pdfTools'):
+        raise RuntimeError('Missing PDF engine in this build.')
+    # No real source URL and no login or model requests.
+    uid = 'e' * 24
+    paper = dict(uid=uid, venue='Test', year='2026', title='Offline PaperDay sample',
+                 authors='', url='', project='离线测试', manual=True)
+    with closing(sqlite3.connect(home / 'library.sqlite3')) as db, db:
+        db.execute('INSERT INTO papers(uid, issue, content) VALUES(?,0,?)', (uid, json.dumps(paper)))
+    pdf = sample_pdf()
+    result = json.loads(request('/attach/' + uid, 'application/json', token, pdf))
+    if not result.get('attached') or not api('state')['papers'][0].get('hasPDF'):
+        raise RuntimeError('Could not attach synthetic PDF.')
+    if request('/pdf/' + uid + '/open', 'application/pdf', token, {}) != pdf:
+        raise RuntimeError('PaperDay did not return the attached PDF unchanged.')
+    job = api('document', uid=uid, task='open')
+    deadline = time.monotonic() + 30
+    while job['status'] == 'working' and time.monotonic() < deadline:
+        time.sleep(0.15)
+        job = api('job')
+    if job['status'] != 'done' or job['uid'] != uid:
+        raise RuntimeError('Failed to open a previously attached PDF.')
+    done = api('mark', uid=uid, status='read')['papers'][0]
+    folder = home/'archive'/'已归档'/'离线测试'/'论文原文'
+    if not done.get('archived') or [item.read_bytes() for item in folder.glob('*.pdf')] != [pdf]:
+        raise RuntimeError('Expected an archived copy of the synthetic PDF.')
 
 
 def stop(process, port):
@@ -98,7 +156,9 @@ def stop(process, port):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('launcher', type=Path)
-    target = parser.parse_args().launcher.resolve(strict=True)
+    parser.add_argument('--with-pdf', action='store_true', help='Check the PDF engine using a synthetic paper.')
+    args = parser.parse_args()
+    target = args.launcher.resolve(strict=True)
     with tempfile.TemporaryDirectory() as temp:
         root = Path(temp)
         home, log = root / '临时 论文库', root / 'startup.log'
@@ -113,7 +173,7 @@ def main():
             port = None
             try:
                 port = wait_for_port(process, log)
-                verify(port, home)
+                verify(port, home, args.with_pdf)
             finally:
                 stop(process, port)
     print(f'{target.name} smoke test passed.')

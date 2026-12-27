@@ -8,7 +8,7 @@ Apple 芯片 Mac 上的本地论文阅读与推荐应用。首次使用默认为
 
 [下载 macOS 14+ Apple 芯片版](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-macOS-arm64.dmg)，打开磁盘映像，把 PaperDay 拖到「应用程序」，从该目录启动。更新前请先退出旧版。应用未公证，请核对来源并参阅 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。
 
-基本书库和推荐引擎随应用提供。AI 推荐需本机 Codex 登录。初次使用时可从浏览器查看在线原文。下文涉及本机 PDF 导入、下载、WPS、精读和翻译的操作需要[选装文档工具](../README.md#可选的-pdf-工具)。
+3.0 的完整安装包自带 Codex CLI、翻译 Skill 和 PDF 工具。首次使用点「登录 Codex」，在浏览器用 ChatGPT 完成登录。已有有效登录可直接使用。无需另装文档环境，下载的源码版请参考[开发与测试](development.md)。
 
 ## 从首页开始
 

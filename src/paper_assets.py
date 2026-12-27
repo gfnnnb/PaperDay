@@ -1,4 +1,5 @@
 """Bridge to the same source scanner used by standalone paper-translate-html."""
+from importlib.machinery import SourceFileLoader
 from importlib.util import module_from_spec, spec_from_file_location
 import re
 
@@ -6,10 +7,20 @@ import translation_skill as skill
 from sources import UserError
 
 
+class _ReadOnlyScanner(SourceFileLoader):
+    def set_data(self, path, data, **kwargs):
+        # Never write __pycache__ inside a signed app or read-only installation.
+        pass
+
+
 def scanner():
+    from reading import pdf_module
     skill.check()
-    spec=spec_from_file_location('paperday_source_layout',skill.SKILL/'scripts/source_layout.py')
+    path=skill.SKILL/'scripts/source_layout.py'
+    name='paperday_source_layout'
+    spec=spec_from_file_location(name,path,loader=_ReadOnlyScanner(name,str(path)))
     module=module_from_spec(spec)
+    module.fitz=pdf_module()
     spec.loader.exec_module(module)
     return module
 

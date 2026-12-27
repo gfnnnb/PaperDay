@@ -23,6 +23,8 @@ codesign --force --sign - "$app/Helpers/PaperDayTrash"
 if [[ -n "${PAPERDAY_CORE:-}" ]]; then
   install -m 755 "$PAPERDAY_CORE" "$app/Helpers/PaperDayCore"
   cp "$(dirname "$PAPERDAY_CORE")/NOTICES.txt" "$res/"
+  [[ -f "$PAPERDAY_TOOLS/runtime.json" ]] || exit 1
+  ditto "$PAPERDAY_TOOLS" "$res/tools"
   codesign --force --sign - "$app/Helpers/PaperDayCore"
 fi
 cp src/Info.plist "$app/"

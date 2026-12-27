@@ -1,22 +1,47 @@
 """Use the audited, bundled paper-translate-html rules and rendering scripts."""
+import base64
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
+import platform_io
+import tools_runtime
 from sources import UserError
 
+
+def headless_shell(root, windows):
+    """Playwright's versioned directory and executable names vary by release."""
+    for name in ('chrome-headless-shell','headless_shell'):
+        for item in sorted(root.rglob(name+('.exe' if windows else ''))):
+            if item.is_file():
+                return item
+    return None
+
+
 HOME = Path.home()
-SKILL = Path(__file__).resolve().with_name('paper-translate-html')
+SKILL = tools_runtime.RESOURCES/'paper-translate-html'
+STYLE = tools_runtime.RESOURCES/'chinese.css'
 RUNTIME = Path(os.environ.get('PAPERDAY_RUNTIME', HOME/'Library/Application Support/PaperDay/runtime'))
-LAYOUT = Path(os.environ.get('PAPERDAY_LAYOUT', RUNTIME/'layout/current'))
-NODE = LAYOUT/'node'
+NODE_NAME = 'node.exe' if platform_io.WINDOWS else 'node'
+if tools_runtime.BUNDLED:
+    LAYOUT = tools_runtime.TOOLS/'layout'
+    NODE = tools_runtime.TOOLS/'node'/NODE_NAME
+    CHROME = headless_shell(tools_runtime.TOOLS/'browser',platform_io.WINDOWS)
+else:
+    LAYOUT = Path(os.environ.get('PAPERDAY_LAYOUT', RUNTIME/'layout/current'))
+    NODE = LAYOUT/NODE_NAME
+    CHROME = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
+    if platform_io.WINDOWS:
+        CHROME = Path(os.environ.get('PROGRAMFILES',r'C:\Program Files'))/'Google/Chrome/Application/chrome.exe'
 MODULES = LAYOUT/'node_modules'
 KATEX = MODULES/'katex'
 # Preserve existing 2.9 installations until they install the standalone runtime.
-if not LAYOUT.exists() and not any(os.getenv(v) for v in ('PAPERDAY_RUNTIME','PAPERDAY_LAYOUT')):
+if (not tools_runtime.BUNDLED and not platform_io.WINDOWS and not LAYOUT.exists()
+        and not any(os.getenv(v) for v in ('PAPERDAY_RUNTIME','PAPERDAY_LAYOUT'))):
     legacy = HOME/'.cache/codex-runtimes/codex-primary-runtime/dependencies/node'
     if (legacy/'bin/node').is_file():
         NODE = legacy/'bin/node'
@@ -24,8 +49,6 @@ if not LAYOUT.exists() and not any(os.getenv(v) for v in ('PAPERDAY_RUNTIME','PA
         KATEX = HOME/'Library/Application Support/CodexResearchSkills/math/node_modules/katex'
 MARKED = MODULES/'marked'
 PLAYWRIGHT = MODULES/'playwright'
-CHROME = Path('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome')
-STYLE = Path(__file__).with_name('chinese.css')
 
 
 def check():
@@ -38,8 +61,14 @@ def check():
         raise UserError('缺少翻译样式，请重新构建 PaperDay。')
     for dep in (NODE,MARKED,PLAYWRIGHT,KATEX):
         if not dep.exists():
+            if tools_runtime.BUNDLED:
+                raise UserError('内置排版工具缺少 '+dep.name+'，请重新安装完整的 PaperDay。')
             raise UserError('翻译排版缺少 '+dep.name+'，请在源码目录运行 ./setup.sh。')
-    if not os.access(CHROME,os.X_OK):
+    if not CHROME or not CHROME.is_file() or not os.access(CHROME,os.X_OK):
+        if tools_runtime.BUNDLED:
+            raise UserError('内置浏览器缺失或无法执行，请重新安装完整的 PaperDay。')
+        if platform_io.WINDOWS:
+            raise UserError('未找到 Google Chrome，请安装浏览器或使用完整的 PaperDay。')
         raise UserError('翻译排版需要 Google Chrome，请先将它安装到「应用程序」。')
 
 
@@ -49,30 +78,54 @@ def verify_runtime():
     try:
         from PIL import Image
     except (ImportError,OSError) as exc:
+        if tools_runtime.BUNDLED:
+            raise UserError('无法加载内置 Pillow，请重新安装完整的 PaperDay。') from exc
         raise UserError('无法加载 Pillow，请在源码目录运行 ./setup.sh。') from exc
     probe = """
-const [marked, playwright, katex] = process.argv.slice(1);
+const [marked, playwright, katex, chrome] = process.argv.slice(1);
 if (Number(process.versions.node.split('.')[0]) < 20) process.exit(1);
-if (!require(playwright).chromium || !require(katex).renderToString) process.exit(1);
-import(require('url').pathToFileURL(require.resolve(marked)).href)
-    .then(m => { if (!m.Marked) process.exit(1); }).catch(() => process.exit(1));
+const { chromium } = require(playwright);
+if (!chromium || !require(katex).renderToString) process.exit(1);
+(async () => {
+    const m = await import(require('url').pathToFileURL(require.resolve(marked)).href);
+    if (!m.Marked) process.exit(1);
+    if (chrome) {
+        const browser = await chromium.launch({headless:true, executablePath:chrome, timeout:20000});
+        await browser.close();
+    }
+})().catch(() => process.exit(1));
 """
     try:
-        subprocess.run([str(NODE),'-e',probe,str(MARKED),str(PLAYWRIGHT),str(KATEX)],
-                       capture_output=True,check=True,timeout=15,env=layout_env())
+        args=['-e',probe,MARKED,PLAYWRIGHT,KATEX]
+        if tools_runtime.BUNDLED: args.append(CHROME)
+        run_node(args,check=True,timeout=30)
     except (OSError,subprocess.SubprocessError) as exc:
+        if tools_runtime.BUNDLED:
+            raise UserError('无法启动内置排版工具或浏览器，请检查应用是否完整。') from exc
         raise UserError('无法启动翻译排版工具。请检查 Node.js 20 及以上版本并重新运行 ./setup.sh。') from exc
 
 
 def layout_env():
-    return {k:v for k,v in os.environ.items() if k in ('PATH','HOME','TMPDIR','LANG','LC_ALL')}
+    keys={'PATH','HOME','TMPDIR','LANG','LC_ALL'}
+    if platform_io.WINDOWS:
+        keys.update(('SYSTEMROOT','WINDIR','TEMP','TMP','USERPROFILE','LOCALAPPDATA',
+                     'APPDATA','PROGRAMFILES','PROGRAMFILES(X86)','PROGRAMDATA','PATHEXT',
+                     'HOMEDRIVE','HOMEPATH','USERNAME','COMSPEC','PROCESSOR_ARCHITECTURE'))
+    return {k:v for k,v in os.environ.items() if k in keys}
+
+
+def run_node(args, **options):
+    # Pass an argument vector, including for Chinese paths containing spaces.
+    return subprocess.run([str(NODE),*map(str,args)],cwd=SKILL,capture_output=True,
+                          creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0),
+                          env=layout_env(),**options)
 
 
 def instructions():
     # The model only translates, with no access to application tools or local settings.
     # The application handles provenance, layout, math, export and verification.
     check()
-    rules=(SKILL/'SKILL.md').read_text()
+    rules=(SKILL/'SKILL.md').read_text(encoding='utf-8')
     return ('使用本机 paper-translate-html Skill。下面是它的工作规范。\n'+rules+
             '\n依原文栏数、阅读顺序和段落层级翻译。请勿输出页眉页脚或自行改动页次。宿主处理文件核验、原图表、排版、KaTeX、导出和归档。'
             '你只完成这些文字片段的翻译，不操作文件或工具。每个 id 必须按原顺序输出一个非空 text。'
@@ -86,9 +139,7 @@ def instructions():
 
 def run(script,args):
     try:
-        proc=subprocess.run([str(NODE),str(SKILL/'scripts'/script),*map(str,args)],
-                            cwd=SKILL,capture_output=True,timeout=150,
-                            env=layout_env())
+        proc=run_node([SKILL/'scripts'/script,*args],timeout=150)
     except (OSError,subprocess.TimeoutExpired) as exc:
         raise UserError('论文翻译 Skill 未能运行，请检查本机排版环境。已保留译稿。') from exc
     if proc.returncode:
@@ -147,8 +198,8 @@ items.forEach((raw,i)=>{
 process.stdout.write(JSON.stringify(invalid))
 """
     try:
-        result=subprocess.run([str(NODE),'-e',validator,str(KATEX)],check=True,capture_output=True,
-                              input=json.dumps(formulae).encode(),timeout=45,env=layout_env())
+        result=run_node(['-e',validator,KATEX],check=True,
+                        input=json.dumps(formulae).encode(),timeout=45)
         invalid={formulae[i] for i in json.loads(result.stdout)}
     except (OSError,subprocess.SubprocessError,ValueError,IndexError) as exc:
         raise UserError('本地公式校验未完成，已保留译稿。') from exc
@@ -157,6 +208,24 @@ process.stdout.write(JSON.stringify(invalid))
         # Preserve the entire expression as selectable literal source, never a placeholder.
         return literal(m.group())
     return MATH.sub(recover,draft),sum(s in invalid for s in formulae)
+
+
+def print_style(folder):
+    """Some Windows editions don't include the Simplified Chinese language pack."""
+    if not platform_io.WINDOWS:
+        return STYLE
+    fonts=Path(os.environ.get('SYSTEMROOT',r'C:\Windows'))/'Fonts'
+    extra=''
+    bundled=tools_runtime.TOOLS/'fonts'/'Chinese.ttf'
+    if not any((fonts/name).is_file() for name in ('simsun.ttc','msyh.ttc','msyh.ttf')) and bundled.is_file():
+        font=base64.b64encode(bundled.read_bytes()).decode('ascii')
+        extra='@font-face{font-family:PaperDayCJK;src:url(data:font/ttf;base64,'+font+')}\n'
+    style=folder/'print.css'
+    style.write_text(STYLE.read_text(encoding='utf-8')+'\n'+extra+
+                     ':root{--paper-font:"Times New Roman",SimSun,"Microsoft YaHei",PaperDayCJK,serif;'
+                     '--paper-heading-font:Arial,"Microsoft YaHei",SimSun,PaperDayCJK,sans-serif}',
+                     encoding='utf-8')
+    return style
 
 
 def build(folder,p,draft,source,signature,progress,offline,assets,plan):
@@ -180,10 +249,12 @@ def build(folder,p,draft,source,signature,progress,offline,assets,plan):
         retained+=invalid
     draft='<!-- source-page: '.join(parts)
     layout=folder/'source-layout.json'
-    layout.write_text(json.dumps(plan,ensure_ascii=False,indent=2))
-    md.write_text(draft)
-    result=run('build_html.cjs',['--input',md,'--output',html,'--title',title,'--layout',layout,
-                                 '--marked-module',MARKED,'--katex-module',KATEX,'--style-css',STYLE])
+    layout.write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf-8')
+    md.write_bytes(draft.encode('utf-8'))
+    with tempfile.TemporaryDirectory() as tmp:
+        result=run('build_html.cjs',['--input',md,'--output',html,'--title',title,'--layout',layout,
+                                     '--marked-module',MARKED,'--katex-module',KATEX,
+                                     '--style-css',print_style(Path(tmp))])
     if result['renderedMath']!=len(MATH.findall(draft)) or result['embeddedImages']!=len(assets):
         raise UserError('译稿公式或素材数量与 Skill 的构建结果不符。原文和译稿已保留。')
     progress('正在按原稿栏数、页面尺寸和图表宽度排版')
@@ -202,5 +273,5 @@ def build(folder,p,draft,source,signature,progress,offline,assets,plan):
                   source=source.name,sha256=signature,title=p['title'],layout='source-v2',audit=audit,
                   translation='legacy-cache' if offline else 'skill',assets=assets,
                   renderedMath=result['renderedMath'],originalMathFallbacks=retained)
-    (folder/'layout.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2))
+    (folder/'layout.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2),encoding='utf-8')
     return pdf

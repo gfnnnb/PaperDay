@@ -1,0 +1,52 @@
+name: Publish verified packages
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Successful PaperDay checks run ID for the current main commit
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'gfnnnb/PaperDay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Verify source revision and fetch only its tested packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id }}
+        run: |
+          set -eu
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID")
+          jq -e --arg sha "$GITHUB_SHA" '.head_sha == $sha and .head_branch == "main" and .event == "push" and .path == ".github/workflows/check.yml" and .conclusion == "success"' <<<"$metadata"
+          mkdir packages
+          for name in PaperDay-Windows-x64 PaperDay-macOS-arm64; do
+            gh run download "$RUN_ID" --name "$name" --dir packages
+          done
+          cd packages
+          unzip -tq PaperDay-Windows-x64.zip
+          test -s PaperDay-macOS-arm64.dmg
+          sha256sum PaperDay-Windows-x64.zip PaperDay-macOS-arm64.dmg > SHA256SUMS.txt
+      - name: Publish both installers and checksums as a new release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          version=$(python3 -c 'import plistlib;print(plistlib.load(open("src/Info.plist","rb"))["CFBundleShortVersionString"])')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -qF "/releases/download/v$version/" docs/release.md
+          test -z "$(git ls-remote origin "refs/tags/v$version")"
+          gh release create "v$version" --target "$GITHUB_SHA" --latest \
+            --title "PaperDay $version · Windows 与 Mac 内置翻译和精读" \
+            --notes-file docs/release.md packages/PaperDay-Windows-x64.zip \
+            packages/PaperDay-macOS-arm64.dmg packages/SHA256SUMS.txt

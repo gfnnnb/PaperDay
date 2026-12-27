@@ -19,10 +19,20 @@ def main(destination):
     license_text = copying.locate().read_text(encoding='utf-8')
     if 'Bootloader Exception' not in license_text:
         raise SystemExit('Check PyInstaller COPYING.txt')
+    extra=[]
+    for name in ('pypdfium2','pypdf','pdfminer.six','pillow','reportlab','charset-normalizer','cryptography','cffi','pycparser'):
+        pkg=distribution(name)
+        licenses=[entry for entry in pkg.files if '.dist-info/' in str(entry) and
+                  any(word in str(entry).lower() for word in ('licen','copying','notice')) and
+                  not str(entry).lower().endswith(('.py','.pyc'))]
+        if not licenses:
+            raise RuntimeError('Missing license for '+name)
+        for entry in licenses:
+            extra.extend([name+' '+pkg.version+' / '+str(entry),entry.locate().read_text(encoding='utf-8',errors='replace')])
     destination.write_text(
         'PaperDay runtime notices\n\nCPython ' + sys.version.split()[0] +
         ' (bundled interpreter and selected standard library modules)\n\n' +
-        python_license + '\n\nPyInstaller ' + package.version + ' (bootloader)\n\n' + license_text,
+        python_license + '\n\nPyInstaller ' + package.version + ' (bootloader)\n\n' + license_text + '\n\n' + '\n\n'.join(extra),
         encoding='utf-8')
 
 

@@ -185,6 +185,8 @@ final class Desk:ObservableObject {
     @Published var progress=""
     @Published var stopping=false
     @Published var saving=false
+    @Published var signingIn=false
+    @Published var loginError=""
     @Published var error=""
     @Published var toast=""
     @Published var size=min(19,max(14,UserDefaults.standard.object(forKey:"readingSize") as? Int ?? 15))
@@ -218,6 +220,7 @@ final class Desk:ObservableObject {
     var currentIndex:Int {visible.firstIndex{$0.uid==selected} ?? 0}
     var manual:Bool {lib.config.auto != true}
     var status:Bool {lib.connected==true}
+    var loginLabel:String {signingIn ? "等待浏览器登录":"登录 Codex"}
     var years:[String] {
         let now=Calendar.current.component(.year,from:Date())
         return ["latest"]+(0...3).map{String(now-$0)}
@@ -402,6 +405,11 @@ final class Desk:ObservableObject {
         }
     }
     func load(){error="";transmit?(["cmd":"state"])}
+    func login(){
+        guard ready,!signingIn,!busy,!saving else{return}
+        signingIn=true;loginError="";error=""
+        transmit?(["cmd":"login"])
+    }
     func decode<T:Decodable>(_ raw:Any?, as type:T.Type) throws -> T {
         try JSONDecoder().decode(type,from:JSONSerialization.data(withJSONObject:raw ?? [:]))
     }
@@ -411,6 +419,10 @@ final class Desk:ObservableObject {
         do {
             switch action {
             case "unchanged": return
+            case "login":
+                guard msg["connected"] as? Bool == true else {fail(cmd,"登录未完成，请重新登录。");return}
+                signingIn=false;loginError="";lib.connected=true
+                say("已连接 Codex")
             case "started":
                 lib.config=try decode(msg["config"],as:Setup.self)
             case "sourceReady":
@@ -544,6 +556,11 @@ final class Desk:ObservableObject {
         }catch{fail(cmd,"未能读取本地数据，请检查资料库格式。")}
     }
     func fail(_ cmd:String,_ message:String){
+        if cmd=="login" {
+            signingIn=false;loginError=message;lib.connected=false
+            if !home && panel==nil {say(message)}
+            return
+        }
         if ["import","tags"].contains(cmd){saving=false;formError=message;return}
         if cmd=="sync" {checking=false;return}
         if cmd=="remove" {removing=false;say(message);sync(force:true);return}

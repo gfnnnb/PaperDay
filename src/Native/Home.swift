@@ -5,9 +5,11 @@ struct Home:View {
     @Environment(\.colorScheme) var scheme
 
     var message:String {
+        if d.signingIn {return "请在浏览器中使用 ChatGPT 登录，完成后返回 PaperDay。"}
+        if !d.status && !d.loginError.isEmpty {return d.loginError}
         if !d.error.isEmpty {return d.error}
         if !d.lib.error.isEmpty {return d.lib.error}
-        return d.status || d.matchesToday ? "":"请先在 Codex 中登录 ChatGPT"
+        return d.status || d.matchesToday ? "":"推荐、翻译和精读使用 Codex 订阅额度。导入和整理文献无需登录。"
     }
 
     var body:some View {
@@ -110,12 +112,14 @@ private struct TodayCover:View {
         return d.draft.venues.allSatisfy{d.lib.conferences.contains($0)} ? "最新一届":"近期论文"
     }
     var primaryLabel:String {
+        if needsLogin {return d.loginLabel}
         if d.skipped != nil {return "换一篇"}
         if !d.matchesToday {return "推荐 \(d.draft.count) 篇"}
         if let p=paper,!p.inArchive,p.finished<0 {return "继续阅读"}
         guard let p=paper, !p.inArchive, p.finished==0 else {return "查看今日推荐"}
         return (d.issueRead[p.issue] ?? 0)>0 ? "继续阅读":"阅读今日推荐"
     }
+    var needsLogin:Bool {!d.status && (!d.matchesToday || d.skipped != nil)}
 
     var headline:some View {
         let headlineSize:CGFloat=paper == nil ? (compact ? 36:43):(compact ? 27:32)
@@ -170,14 +174,14 @@ private struct TodayCover:View {
             .help(headingHelp).accessibilityLabel(headingLabel)
 
             HStack(spacing:13) {
-                Button {d.homeAction()} label:{
-                    Label(primaryLabel,systemImage:paper != nil ? "book":(d.skipped != nil ? "arrow.clockwise":"sparkles"))
+                Button {if needsLogin {d.login()} else {d.homeAction()}} label:{
+                    Label(primaryLabel,systemImage:needsLogin ? "person.crop.circle":paper != nil ? "book":(d.skipped != nil ? "arrow.clockwise":"sparkles"))
                         .font(.system(size:15,weight:.semibold))
                         .padding(.horizontal,23).frame(minWidth:137,minHeight:46).contentShape(Capsule())
                 }
                 .buttonStyle(CoverButton())
-                .disabled(d.saving || (paper == nil && d.busy))
-                .help(paper != nil ? "打开今日推荐":"使用 Codex 订阅额度检索并推荐论文")
+                .disabled(d.saving || (paper == nil && d.busy) || (needsLogin && d.signingIn))
+                .help(needsLogin ? "在浏览器中使用 ChatGPT 登录":paper != nil ? "打开今日推荐":"使用 Codex 订阅额度检索并推荐论文")
                 if let skipped=d.skipped {
                     Button {
                         if skipped.hidden {d.respond(skipped,"undo")}

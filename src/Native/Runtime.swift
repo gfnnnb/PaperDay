@@ -5,13 +5,18 @@ enum DocumentRuntime {
 
     static func command(for operation: String, resources: URL,
                         env: [String:String] = ProcessInfo.processInfo.environment,
+                        exists: (String) -> Bool = FileManager.default.fileExists(atPath:),
                         executable: (String) -> Bool = FileManager.default.isExecutableFile(atPath:))
-        -> (program: URL, arguments: [String], usesCore: Bool) {
-        let interpreter = python(for:operation,env:env,executable:executable)
+        -> (program: URL, arguments: [String], browserOnly: Bool) {
         let core = resources.deletingLastPathComponent().appendingPathComponent("Helpers/PaperDayCore")
-        // The standalone core has its own entry point. An installed PDF environment
-        // still runs the bundled scripts so it can provide its optional libraries.
-        if interpreter == system && executable(core.path) {return (core, [], true)}
+        let hasCore = executable(core.path)
+        // A complete app must use the matching interpreter, renderer and CLI.
+        if hasCore && exists(resources.appendingPathComponent("tools/runtime.json").path) {
+            return (core, [], false)
+        }
+        // Older core-only bundles still use an optional external PDF environment.
+        let interpreter = python(for:operation,env:env,executable:executable)
+        if interpreter == system && hasCore {return (core, [], true)}
         return (interpreter, ["-I","-B",resources.appendingPathComponent("launch.py").path], false)
     }
 

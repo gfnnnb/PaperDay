@@ -15,6 +15,7 @@ from downloads import MAX_BYTES, NeedsPDF, fetch_pdf, pdf_link
 
 import model
 import reports
+import tools_runtime
 import translation_skill
 from sources import ROOT, UserError
 
@@ -105,10 +106,15 @@ def clean(value,limit):
 
 def pdf_module():
     try:
+        if tools_runtime.PORTABLE_PDF:
+            import portable_pdf
+            return portable_pdf
         import pymupdf
         return pymupdf
-    except (ImportError, OSError):
-        raise UserError('无法加载 PyMuPDF。请在源码目录运行 ./setup.sh pdf 安装文档工具。')
+    except (ImportError, OSError) as exc:
+        if tools_runtime.PORTABLE_PDF:
+            raise UserError('无法加载内置 PDF 引擎，请检查 PaperDay 是否安装完整。') from exc
+        raise UserError('无法加载 PyMuPDF。请在源码目录运行 ./setup.sh pdf 安装文档工具。') from exc
 
 def validate_pdf(path):
     if not path.is_file() or not 0<path.stat().st_size<=MAX_BYTES:
@@ -120,6 +126,8 @@ def validate_pdf(path):
     try:
         with fitz.open(path) as doc:
             if not doc.is_pdf or doc.page_count<1: raise ValueError()
+    except UserError:
+        raise
     except Exception:
         raise UserError('文件不是可读的 PDF，请重新选择。')
 
@@ -261,7 +269,7 @@ def cached_call(base,kind,request,schema,check,*,offline=False):
     key=hashlib.sha256((kind+request+json.dumps(schema,sort_keys=True)).encode()).hexdigest()
     cache=base/(kind+'-'+key+'.json')
     if cache.is_file():
-        try: return check(json.loads(cache.read_text()))
+        try: return check(json.loads(cache.read_text(encoding='utf-8')))
         except (ValueError,KeyError,TypeError,UserError,AttributeError): pass
     if offline:
         raise UserError('本地翻译缓存不完整。')
@@ -269,7 +277,7 @@ def cached_call(base,kind,request,schema,check,*,offline=False):
     checked=check(response)
     if not checked: return checked
     stage=cache.with_suffix('.partial')
-    stage.write_text(json.dumps(response,ensure_ascii=False))
+    stage.write_text(json.dumps(response,ensure_ascii=False),encoding='utf-8')
     stage.replace(cache)
     return checked
 
@@ -278,7 +286,7 @@ def migrated_batch(base,check):
     # batches with all requested ids inside this original PDF's SHA-256 folder.
     known=[]
     for path in base.glob('translate-*.json'):
-        try: candidate=check(json.loads(path.read_text()))
+        try: candidate=check(json.loads(path.read_text(encoding='utf-8')))
         except (ValueError,KeyError,TypeError,UserError,AttributeError):continue
         if candidate not in known:known.append(candidate)
     if len(known)!=1:raise UserError('本地翻译缓存不完整。')
@@ -331,7 +339,7 @@ def process(p,base,source,kind,progress,*,offline=False):
     dest=base/files(p)[kind]
     signature=digest(source)
     version=base/('review.sha256' if kind=='review' else ('zh-legacy-v2.sha256' if offline else 'zh-layout-v2.sha256'))
-    if (dest.is_file() and version.is_file() and version.read_text()==signature
+    if (dest.is_file() and version.is_file() and version.read_text(encoding='utf-8')==signature
             and (kind!='review' or (base/'report.json').is_file())):
         validate_pdf(dest)
         return dest
@@ -348,7 +356,7 @@ def process(p,base,source,kind,progress,*,offline=False):
                 try:
                     import chinese
                 except ImportError as exc:
-                    raise UserError('请检查本机论文工具的 Pillow 和 PyMuPDF 环境。') from exc
+                    raise UserError('请检查 PDF 引擎和 Pillow 是否安装完整。') from exc
                 progress('正在核对原稿栏数、图表和公式')
                 folder=area/'paper-translate-html'/'zh-v2'
                 assets,plan,cleaned=chinese.paper_assets.extract(doc,folder)
@@ -372,9 +380,12 @@ def process(p,base,source,kind,progress,*,offline=False):
             raise UserError('原文在处理期间有改动，请重新运行。')
         if dest.exists():
             copy_unique(dest,base/'历史版本'/dest.name)
-        tmp.replace(dest)
+        try:
+            tmp.replace(dest)
+        except PermissionError as exc:
+            raise UserError('无法更新 PDF，请关闭正在打开它的阅读器并检查写入权限。已保留旧文件和生成缓存。') from exc
         if kind=='review':reports.save(base,report,signature)
-        version.write_text(signature)
+        version.write_text(signature,encoding='utf-8')
     return dest
 
 @contextmanager
@@ -456,7 +467,7 @@ def document(db,msg,progress,source_ready=None):
         if kind=='translate':
             audit_path=base/'parts'/digest(source)/'paper-translate-html'/'zh-v2'/'layout.json'
             try:
-                pages=json.loads(audit_path.read_text())['audit']['recoveredPages']
+                pages=json.loads(audit_path.read_text(encoding='utf-8'))['audit']['recoveredPages']
                 if pages:notice+='第 '+ '、'.join(map(str,pages))+' 页有内容需核对，已附上对应原页。'
             except (OSError,KeyError,ValueError):pass
         note_path=''

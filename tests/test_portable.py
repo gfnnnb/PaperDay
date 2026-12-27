@@ -58,7 +58,7 @@ class Location(unittest.TestCase):
         self.assertEqual(engine.archive_location(self.db,self.docs),self.docs/'PaperDay')
 
     def test_missing_python_help(self):
-        with patch.dict(sys.modules,{'pymupdf':None}), self.assertRaisesRegex(UserError,'setup.sh pdf'):
+        with patch('tools_runtime.PORTABLE_PDF',False), patch.dict(sys.modules,{'pymupdf':None}), self.assertRaisesRegex(UserError,'setup.sh pdf'):
             reading.pdf_module()
 
     def test_packaged_rules_only(self):

@@ -38,7 +38,7 @@ def content(p,base,paths):
     elif p.get('why'):parts.extend(['## 推荐理由',safe(p['why'])])
     data=base/'report.json'
     if data.is_file():
-        report=json.loads(data.read_text())
+        report=json.loads(data.read_text(encoding='utf-8'))
         parts.append(reports.markdown(report))
         parts.append('> 精读由 Codex 辅助整理，页码对应原始 PDF。')
     elif not summary:
@@ -75,7 +75,9 @@ def write(vault,p,base,paths,stem,refresh=False):
     with tempfile.TemporaryDirectory(dir=dest) as temp:
         stage=Path(temp)/'note'
         stage.write_bytes(full.encode())
-        if old is None:os.link(stage,out)
+        if old is None:
+            if os.name=='nt':os.rename(stage,out)
+            else:os.link(stage,out)
         elif out.is_symlink() or out.read_bytes()!=old:raise UserError('笔记正在编辑，未覆盖现有内容。')
         else:stage.replace(out)
     return out

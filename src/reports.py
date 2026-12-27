@@ -8,6 +8,8 @@ import re
 import unicodedata
 
 import model
+import platform_io
+import tools_runtime
 from sources import UserError
 
 SECTIONS=('研究问题','方法','关键实验与基线','主要结果','局限与适用范围','可借鉴的思路')
@@ -99,6 +101,20 @@ REPORT_FONTS=(
 )
 
 
+def use_portable_font():
+    return platform_io.WINDOWS or (tools_runtime.BUNDLED and not all(f.is_file() for _,f,_ in REPORT_FONTS))
+
+
+def font_names():
+    if not use_portable_font():
+        return ('Light','Bold','Symbols')
+    path=tools_runtime.TOOLS/'fonts'/'Chinese.ttf'
+    # The Windows distribution ships a redistributable TrueType face. An
+    # unpackaged development tree can use ReportLab's predefined Chinese CID font.
+    name='PaperDayCJK' if tools_runtime.BUNDLED or path.is_file() else 'STSong-Light'
+    return (name,name,name)
+
+
 def check_environment():
     """Load the actual PDF renderer and parse every font before sending any text."""
     try:
@@ -109,7 +125,25 @@ def check_environment():
         from reportlab.pdfbase.ttfonts import TTFont
         from reportlab.platypus import Paragraph,Table,TableStyle,SimpleDocTemplate,Spacer,PageBreak,CondPageBreak
     except (ImportError,OSError) as exc:
+        if tools_runtime.BUNDLED:
+            raise UserError('无法加载内置 ReportLab，请重新安装完整的 PaperDay。') from exc
         raise UserError('无法加载 ReportLab。请在源码目录运行 ./setup.sh pdf 修复文档环境。') from exc
+    if use_portable_font():
+        try:
+            name=font_names()[0]
+            if name not in pdfmetrics.getRegisteredFontNames():
+                if name=='STSong-Light':
+                    from reportlab.pdfbase.cidfonts import UnicodeCIDFont
+                    font=UnicodeCIDFont(name)
+                else:
+                    font=TTFont(name,str(tools_runtime.TOOLS/'fonts'/'Chinese.ttf'))
+                    if ord('中') not in font.face.charWidths:
+                        raise ValueError('Missing Chinese glyphs')
+                pdfmetrics.registerFont(font)
+                pdfmetrics.registerFontFamily(name,normal=name,bold=name,italic=name,boldItalic=name)
+        except Exception as exc:
+            raise UserError('无法加载精读所需的中文字体，请检查文档工具是否完整。') from exc
+        return
     for name,path,index in REPORT_FONTS:
         try:
             if not path.is_file():
@@ -121,29 +155,31 @@ def check_environment():
 
 def render(doc,p,report):
     """Render with the fonts registered by check_environment before inference."""
-    import pymupdf as fitz
+    from reading import pdf_module
+    fitz=pdf_module()
     from reportlab.lib import colors
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.pdfbase import pdfmetrics
     from reportlab.platypus import Paragraph,Table,TableStyle,SimpleDocTemplate,Spacer,PageBreak,CondPageBreak
     from reportlab.lib.pagesizes import A4
+    light,strong,symbols=font_names()
     ink='#192E45';muted='#50667A';teal='#136967'
     def para(value,size=10.6,color=ink,bold=False,keep=False):
-        font='Bold' if bold else 'Light'
-        normal=pdfmetrics.getFont(font).face.charWidths
-        extra=pdfmetrics.getFont('Symbols').face.charWidths
+        font=strong if bold else light
+        normal=getattr(pdfmetrics.getFont(font).face,'charWidths',None)
+        extra=getattr(pdfmetrics.getFont(symbols).face,'charWidths',None)
         content=[]
         for c in ' '.join(value.split()):
-            if ord(c) in normal:content.append(escape(c))
-            elif ord(c) in extra:content.append('<font name="Symbols">'+escape(c)+'</font>')
+            if not normal or ord(c) in normal:content.append(escape(c))
+            elif extra and ord(c) in extra:content.append('<font name="'+symbols+'">'+escape(c)+'</font>')
             else:content.append(escape(unicodedata.normalize('NFKC',c)))
         return Paragraph(''.join(content),ParagraphStyle('text',fontName=font,fontSize=size,
             leading=size*1.56,textColor=colors.HexColor(color),keepWithNext=keep,wordWrap='CJK',
             allowOrphans=0,allowWidows=0))
     def header(canvas,file):
-        canvas.setFont('Bold',9);canvas.setFillColor(colors.HexColor(teal))
+        canvas.setFont(strong,9);canvas.setFillColor(colors.HexColor(teal))
         canvas.drawString(46,807,'PaperDay    /    论文精读')
-        canvas.setFont('Light',8.5);canvas.drawRightString(549,807,'原文页码以 PDF 为准')
+        canvas.setFont(light,8.5);canvas.drawRightString(549,807,'原文页码以 PDF 为准')
         canvas.setStrokeColor(colors.HexColor('#D3E1E4'));canvas.line(46,797,549,797)
         canvas.drawString(46,29,'Codex 辅助整理    ·    引文经文本匹配，数据与解释请核对原文')
         canvas.drawRightString(549,29,str(file.page))
@@ -185,5 +221,5 @@ def render(doc,p,report):
 
 def save(base,report,signature):
     tmp=base/'report.partial'
-    tmp.write_text(json.dumps(dict(report,sha256=signature),ensure_ascii=False,indent=2))
+    tmp.write_text(json.dumps(dict(report,sha256=signature),ensure_ascii=False,indent=2),encoding='utf-8')
     tmp.replace(base/'report.json')

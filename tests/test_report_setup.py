@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'src'))
-import model,reading,reports
+import model,reading,reports,platform_io,tools_runtime
 from sources import UserError
 
 HAS_REPORTLAB=find_spec('reportlab') is not None
@@ -16,6 +16,19 @@ QUOTE='Evidence from a synthetic experiment.'
 
 
 class ReportSetup(unittest.TestCase):
+    def test_release_never_falls_back_to_development_engine(self):
+        with patch.object(tools_runtime,'PORTABLE_PDF',True),patch.dict(sys.modules,{'portable_pdf':None}):
+            with self.assertRaisesRegex(UserError,'PDF 引擎'):
+                reading.pdf_module()
+
+    @unittest.skipUnless(HAS_REPORTLAB,'Requires ReportLab')
+    def test_missing_bundled_font(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(platform_io,'WINDOWS',True), \
+             patch.object(tools_runtime,'BUNDLED',True),patch.object(tools_runtime,'TOOLS',Path(tmp)), \
+             patch('reportlab.pdfbase.pdfmetrics.getRegisteredFontNames',return_value=[]):
+            with self.assertRaisesRegex(UserError,'中文字体'):
+                reports.check_environment()
+
     def test_missing_reportlab_has_clear_error(self):
         with patch.dict(sys.modules,{'reportlab.platypus':None}):
             with self.assertRaisesRegex(UserError,'ReportLab'):
@@ -47,7 +60,7 @@ class ReportWorkflow(unittest.TestCase):
                 self.review()
         self.infer.assert_not_called()
 
-    @unittest.skipUnless(HAS_REPORTLAB,'Requires ReportLab')
+    @unittest.skipUnless(HAS_REPORTLAB and not platform_io.WINDOWS,'Requires macOS font selection')
     def test_missing_and_invalid_font_before_inference(self):
         font=self.base/'fixture.ttf'
         with patch.object(reports,'REPORT_FONTS',[('Light',font,0)]):
@@ -71,3 +84,14 @@ class ReportWorkflow(unittest.TestCase):
         with patch.object(reports,'check_environment',side_effect=AssertionError('Already rendered')):
             self.assertEqual(self.review(),path)
         self.infer.assert_called_once()
+
+    @unittest.skipUnless(HAS_REPORTLAB,'Requires ReportLab')
+    def test_windows_development_font_and_utf8_cache(self):
+        import pymupdf as fitz
+        self.infer.side_effect=None
+        self.infer.return_value=dict(findings=[dict(section='主要结果',page=1,body='离线报告',quote=QUOTE)],comparisons=[])
+        with patch.object(platform_io,'WINDOWS',True),patch.object(tools_runtime,'TOOLS',self.base):
+            path=self.review()
+            with fitz.open(path) as pdf:
+                self.assertIn('离线报告',pdf[0].get_text())
+            self.assertIn('离线报告',(self.base/'report.json').read_text(encoding='utf-8'))

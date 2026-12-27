@@ -116,3 +116,36 @@ details p { margin-top: 10px }
   #toast { width: max-content; max-width: 94vw }
   #conferences button { padding:7px 9px }
 }
+
+#login { font-size: 13px; font-weight: 500; padding: 8px 10px; color: #514b62 }
+#documents { display:flex; gap: 8px; margin: 0 24px; padding: 12px 0; flex-wrap: wrap; border-top: 1px solid var(--line) }
+#documents:empty { display: none }
+#documents button { border-radius: 22px; font-size: 14px; padding: 9px 15px }
+#actions { padding: 9px 0 12px; border: none }
+#actions>* { font-size: 13px; padding: 6px 9px }
+.docPanel { padding: 32px; display: grid; gap: 16px }
+#docTitle { margin-right: 28px; font-size: 21px }
+#docPaper { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; max-height: 6.2em; overflow-y: auto }
+#docText { font-size: 14px; color: #56505e; line-height: 1.8; overflow-wrap: anywhere }
+#docFile { height: auto; padding: 10px; font-size: 13px }
+#docSubmit { border-radius: 24px }
+#jobStatus { position: fixed; bottom: 14px; right: 20px; max-width: 80vw; font-size: 13px; background: #fffaf9ee; box-shadow: 0 5px 22px #24203d20 }
+#jobStatus::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent) }
+#viewer { width: min(1200px,96vw); height: 94dvh; max-height: 96vh; border: 0; border-radius: 18px; background: #fdfbf9; color: var(--ink) }
+.viewerBar { display:flex; align-items:center; gap: 10px; padding: 10px 14px 10px 22px; height: 59px }
+.viewerBar b { white-space: nowrap; text-overflow: ellipsis; overflow:hidden; flex:1 }
+.viewerBar a { font-size:14px; padding: 7px 15px; border-radius: 24px }
+.viewerBar button { padding: 9px }
+#previewPdf { display:block; width:100%; height:calc(100% - 59px); border:0 }
+#noViewer { margin: 20px }
+@media (max-width:850px) {
+  #documents { margin:0 12px; gap: 5px }
+  #documents button { padding: 7px 10px; font-size: 13px }
+}
+@media (max-width:520px) {
+  header { height:auto; min-height:72px; flex-wrap:wrap; padding: 8px 0 }
+  nav { margin-left:auto; gap: 2px }
+  #login, nav button { padding:7px; font-size:12px }
+  .brand { font-size: 19px }
+  .brand img { width:28px; height:28px }
+}

@@ -22,6 +22,7 @@
 <header>
   <button class="brand" id="brand" aria-label="PaperDay 首页"><img width="45" height="45" src="/icon.png" alt="">PaperDay<small>Lite</small></button>
   <nav aria-label="常用操作">
+    <button id="login" title="在 Codex 官方页面使用 ChatGPT 账号登录">登录 Codex</button>
     <button id="import"><svg><use href="#i-import"/></svg>导入链接</button>
     <button id="libraryBtn" class="glass"><svg><use href="#i-book"/></svg>论文库</button>
     <button id="newBtn" class="primary" hidden><svg><use href="#i-spark"/></svg>新推荐</button>
@@ -58,6 +59,7 @@
     </aside>
     <article>
       <div class="scroll" id="articleBody"></div>
+      <div id="documents" role="group" aria-label="论文文档"></div>
       <footer id="actions"></footer>
     </article>
   </section>
@@ -76,6 +78,27 @@
   </form>
 </dialog>
 <datalist id="projects"></datalist>
+<button id="jobStatus" class="glass" aria-live="polite" hidden></button>
+<dialog id="docBox" class="glass" aria-labelledby="docTitle">
+  <div class="docPanel">
+    <button class="close" id="closeDoc" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+    <h2 id="docTitle"></h2>
+    <p id="docPaper"></p>
+    <p id="docText" role="status"></p>
+    <input type="file" id="docFile" aria-label="选择本机原文 PDF" accept=".pdf,application/pdf" hidden>
+    <p id="docError" class="error" role="alert"></p>
+    <button class="primary" id="docSubmit"></button>
+  </div>
+</dialog>
+<dialog id="viewer" aria-labelledby="pdfTitle">
+  <div class="viewerBar">
+    <b id="pdfTitle"></b>
+    <a id="savePdf" class="primary">下载 PDF</a>
+    <button id="closePdf" aria-label="关闭 PDF"><svg><use href="#i-close"/></svg></button>
+  </div>
+  <iframe id="previewPdf" title="本地 PDF 预览" referrerpolicy="no-referrer"></iframe>
+  <p id="noViewer" hidden>浏览器未开启 PDF 预览，请下载后阅读。</p>
+</dialog>
 <div id="toast" role="status" hidden></div>
 </body>
 </html>

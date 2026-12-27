@@ -254,11 +254,9 @@ def generate(db,daily=False,manual=None):
                 raise UserError('定时推荐只支持顶会论文，请检查已选择的会议。')
             cfg=dict(cfg,count=1)
         if not model.connected():
-            if platform_io.WINDOWS:
-                if not model.codex_command():
-                    raise UserError('未找到 Codex CLI，请检查安装和 PATH，然后重启 PaperDay。')
-                raise UserError('请在终端运行 codex login，使用 ChatGPT 登录后再试。')
-            raise UserError('请在 Codex 中使用 ChatGPT 账号登录，再点生成。')
+            if not model.codex_command():
+                raise UserError('未找到 Codex，请重新安装完整版 PaperDay 或安装 Codex CLI。')
+            raise UserError('请点击「登录 Codex」，在浏览器中使用 ChatGPT 登录后再试。')
         terms=model.terms_for(cfg['topic'],progress)
         progress('正在读取所选会议和期刊的公开目录')
         pool,notes,volumes=collect(cfg,terms)
@@ -317,6 +315,9 @@ def run():
     try:
         msg={'cmd':'generate'} if daily else json.load(sys.stdin)
         op=msg.get('cmd')
+        if op=='login':
+            send('login',connected=model.start_login())
+            return
         if op=='feedback':
             feedback(db,msg['uid'],msg['reason'])
             send('feedback',uid=msg['uid'],reason=msg['reason'],data=state(db,include_login=False))

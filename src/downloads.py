@@ -66,7 +66,8 @@ def fetch_pdf(url, dest):
                 '--max-time', str(remaining), '-A', platform_io.user_agent('2.3'),
                 '-H', 'Accept: application/pdf, application/octet-stream;q=0.9, */*;q=0.5',
                 '-o', str(dest), '-w', '%{http_code}\n%{redirect_url}', '--', url
-            ], capture_output=True, timeout=remaining + 2)
+            ], capture_output=True, timeout=remaining + 2,
+               creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
         except subprocess.TimeoutExpired:
             raise NeedsPDF('下载超时')
         except OSError as exc:

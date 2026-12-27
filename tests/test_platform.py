@@ -145,6 +145,44 @@ class PlatformTests(unittest.TestCase):
             native.touch()
             self.assertEqual(model.codex_command(),[str(native)])
 
+    def test_bundled_codex_and_interactive_login(self):
+        tools=self.root/'tools'
+        (tools/'codex').mkdir(parents=True)
+        with patch.object(model.tools_runtime,'TOOLS',tools),patch.object(model.tools_runtime,'BUNDLED',True):
+            for win,name in [(False,'codex'),(True,'codex.exe')]:
+                cli=tools/'codex'/name
+                cli.touch(mode=0o755)
+                with patch.object(platform_io,'WINDOWS',win):
+                    self.assertEqual(model.codex_command(),[str(cli)])
+        done=subprocess.CompletedProcess([],0,b'',b'Logged in using ChatGPT')
+        pending=subprocess.CompletedProcess([],1,b'',b'Not logged in')
+        self.run_local.side_effect=[pending,subprocess.CompletedProcess([],0),done]
+        with patch.object(model,'codex_command',return_value=['codex']):
+            self.assertTrue(model.start_login())
+        calls=self.run_local.call_args_list
+        self.assertEqual([c.args[0] for c in calls],[['codex','login','status'],['codex','login'],['codex','login','status']])
+        for fd in ('stdin','stdout','stderr'):
+            self.assertEqual(calls[1].kwargs[fd],subprocess.DEVNULL)
+
+    def test_login_reuses_session_and_never_asks_for_credentials(self):
+        with patch.object(model,'codex_command',return_value=['codex']),patch.object(model,'connected',return_value=True):
+            self.assertTrue(model.start_login())
+            self.run_local.assert_not_called()
+        with patch.object(model,'codex_command',return_value=['codex']),patch.object(model,'connected',return_value=False):
+            self.run_local.side_effect=subprocess.TimeoutExpired('login',180)
+            with self.assertRaisesRegex(sources.UserError,'登录超时'):
+                model.start_login()
+
+    def test_no_unsafe_retry_on_legacy_cli(self):
+        self.run_local.side_effect=[subprocess.CompletedProcess([],1,b'',b'unexpected argument --no-subagents')]
+        with patch.object(model,'connected',return_value=True),patch.object(model,'codex_command',return_value=['codex']):
+            with self.assertRaisesRegex(sources.UserError,'版本不兼容'):
+                model.infer('test',model.obj(text=model.S))
+        self.run_local.assert_called_once()
+        args=self.run_local.call_args.args[0]
+        for flag in ['--ignore-user-config','--no-subagents','--ephemeral','--sandbox','read-only','shell_tool','apps','hooks','memories']:
+            self.assertIn(flag,args)
+
     @patch.object(platform_io,'WINDOWS',True)
     def test_windows_curl_cache_and_redirects(self):
         url='https://openreview.net/pdf?id=Fixture'

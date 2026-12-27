@@ -134,8 +134,9 @@ struct Sidebar:View {
                     .buttonStyle(QuietButton()).foregroundStyle(.blue)
             }
             if !d.status {
-                Label("Codex 未连接",systemImage:"exclamationmark.circle")
-                    .font(.callout).foregroundStyle(.secondary).padding(.horizontal,13).padding(.bottom,12)
+                Button{d.login()}label:{Label(d.loginLabel,systemImage:"person.crop.circle")}
+                    .buttonStyle(.link).font(.callout).padding(.horizontal,13).padding(.bottom,12)
+                    .disabled(d.signingIn || d.busy || d.saving)
             }
             Divider().padding(.horizontal,8)
             Button{d.panel = .settings}label:{

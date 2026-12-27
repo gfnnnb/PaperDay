@@ -7,7 +7,10 @@ from pathlib import Path
 import re
 from statistics import median
 
-import pymupdf as fitz
+# The app injects the same engine that opened the document. Standalone use
+# continues to work without importing PaperDay or its runtime configuration.
+if 'fitz' not in globals():
+    import pymupdf as fitz
 from PIL import Image
 
 LABEL = re.compile(r'^(?:supplement(?:ary)?\s+)?(fig(?:ure)?\.?|table|图|表|附图|附表)\s*'
@@ -300,7 +303,7 @@ def save_box(pg,box,path):
     pix.save(path)
     info=dict(source_page=pg.number+1,source_bbox_pt=list(rect),width_pt=round(rect.width,2),
               pixels=[pix.width,pix.height],sha256=digest(path))
-    path.with_suffix('.layout.json').write_text(json.dumps(info))
+    path.with_suffix('.layout.json').write_text(json.dumps(info),encoding='utf-8')
     return info
 
 
@@ -381,7 +384,7 @@ def inspect(doc,folder):
         meta['inlineMath']=math_count
         texts.append('\n'.join(text))
     plan=dict(version=2,pages=pages,sourceSHA256=digest(doc.name) if doc.name and Path(doc.name).is_file() else None)
-    (folder/'source-layout.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2))
+    (folder/'source-layout.json').write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf-8')
     return plan,texts
 
 
@@ -429,7 +432,7 @@ if __name__=='__main__':
         number,key,*coords=args.crop
         i=int(number)
         manifest=args.out/'source-layout.json'
-        plan=json.loads(manifest.read_text())
+        plan=json.loads(manifest.read_text(encoding='utf-8'))
         if not 1<=i<=len(plan['pages']) or digest(args.source)!=plan['sourceSHA256']:
             raise SystemExit('页码或原文与清单不符。')
         items=plan['pages'][i-1]['items']
@@ -441,10 +444,10 @@ if __name__=='__main__':
         entry=dict(key=key,file=name,sha256=info['sha256'],rect=info['source_bbox_pt'])
         if old:old.update(entry)
         else:items.append(entry)
-        manifest.write_text(json.dumps(plan,ensure_ascii=False,indent=2))
+        manifest.write_text(json.dumps(plan,ensure_ascii=False,indent=2),encoding='utf-8')
         print(name)
     elif args.verify:
-        plan=json.loads((args.out/'source-layout.json').read_text())
+        plan=json.loads((args.out/'source-layout.json').read_text(encoding='utf-8'))
         if digest(args.source)!=plan['sourceSHA256']:raise SystemExit('原文已改变，请重新扫描。')
         files=[]
         for n,page in enumerate(plan['pages'],1):
@@ -456,6 +459,6 @@ if __name__=='__main__':
     else:
         with fitz.open(args.source) as pdf:
             plan,texts=inspect(pdf,args.out)
-        (args.out/'source-text.json').write_text(json.dumps(texts,ensure_ascii=False,indent=2))
+        (args.out/'source-text.json').write_text(json.dumps(texts,ensure_ascii=False,indent=2),encoding='utf-8')
         print(json.dumps({'pages':len(plan['pages']),'needsReview':[
             [i,m['key']] for i,p in enumerate(plan['pages'],1) for m in p['items'] if not m['file']]},ensure_ascii=False))

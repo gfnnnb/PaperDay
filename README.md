@@ -14,14 +14,14 @@
 
 ## 从一篇开始
 
-| | Windows 轻量版 · 预览 | macOS 原生版 |
+| | Windows 轻量版 | macOS 原生版 |
 | --- | --- | --- |
 | 发现 | 手动推荐一篇、粘贴论文链接 | 手动或每日定时推荐、导入链接或 PDF |
-| 阅读 | 中文摘要、论文亮点、浏览器打开原文 | 另有中文 PDF 翻译、实验精读和 WPS 打开 |
+| 阅读 | 中文摘要、全文翻译、实验精读、浏览器查看 PDF | 同样支持翻译和精读，可优先用 WPS 打开 |
 | 整理 | 阅读中优先、隐藏不感兴趣的推荐、按项目归档 | 另有已译待读列表、收藏和 Obsidian 笔记 |
 | 安装 | 解压 ZIP，双击 `PaperDay.exe` | macOS 14+，打开 DMG 后将 App 拖入「应用程序」 |
 
-两版都可以选择 **NeurIPS、ICLR、CVPR、ICML、KDD**。手动导入链接、浏览书库和归档无需登录模型。AI 推荐使用本机已通过 ChatGPT 登录的 [Codex CLI](https://developers.openai.com/codex/cli/)。
+两版都可以选择 **NeurIPS、ICLR、CVPR、ICML、KDD**。手动导入链接、浏览书库和归档无需登录模型。**3.0 安装包已内置 Codex 和文档工具**，点「登录 Codex」并用 ChatGPT 授权后即可推荐、翻译和精读。已有有效登录可直接使用。
 
 ## 读到哪里，一眼就知道
 
@@ -42,44 +42,16 @@
 
 </details>
 
-## Windows 轻量版
+## 安装与使用
 
-[下载 Windows x64 轻量版](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-Windows-x64.zip)，解压后双击 `PaperDay.exe`，在默认浏览器里使用。无需安装 Python，使用期间请保留命令行窗口。预览包未做 Windows 代码签名。书库保存在本机，不创建定时任务。
+- **Windows x64**　[下载 ZIP](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-Windows-x64.zip)，全部解压后双击 `PaperDay.exe`。保留同目录文件和命令行窗口，浏览器里即可阅读。
+- **Apple 芯片 Mac · macOS 14+**　[下载 DMG](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-macOS-arm64.dmg)，把 PaperDay 拖入「应用程序」后启动。更新前请先退出旧版。
 
-[查看下载入口、首次推荐和存储位置 →](docs/windows.md)
+从 [Releases](https://github.com/gfnnnb/PaperDay/releases/latest) 下载安装包无需编译，也无需另装 Python、Node.js、Chrome 或翻译 Skill。Windows 版未做代码签名，Mac 版临时签名、未经 Apple 公证。请核对下载来源与校验值。遇到 macOS 提示时可参考 [Apple 安全说明](https://support.apple.com/zh-cn/102445)。
 
-## macOS 原生版
+点「登录 Codex」后在浏览器完成 ChatGPT 登录。选一篇论文，确认翻译或精读。PaperDay 会尝试获取原文，受限来源可以手动补选 PDF。中文版尽量保留单双栏、原图表和公式，精读报告标出关键实验、对比基线和证据页码。已有成品可直接阅读。
 
-[下载 Mac 版](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-macOS-arm64.dmg)，打开磁盘映像，将 **PaperDay** 拖到 **Applications（应用程序）**，再从「应用程序」启动。支持 Apple 芯片和 macOS 14 及以上。基础书库、浏览器查看原文和推荐引擎已打包，无需安装 Xcode 或 Python。AI 推荐需要另行登录 Codex。
-
-应用采用临时签名，未经过 Apple 公证。遇到系统提示时，请先核对下载来源并阅读 [Apple 的安全说明](https://support.apple.com/zh-cn/102445)。
-
-### 可选的 PDF 工具
-
-如需本机 PDF 处理、精读或翻译，从[与你的版本对应的 Release](https://github.com/gfnnnb/PaperDay/releases/latest) 下载并解压 **Source code (zip)**，在源码根目录按下表安装文档依赖，无需重新构建应用。
-
-<details>
-<summary>开发者从源码构建 macOS 应用</summary>
-
-在 Apple 芯片 Mac 上准备带 macOS 26 或更新 SDK 的 Xcode 或命令行工具，确认系统提供 `/usr/bin/python3`。在解压后的源码根目录运行以下命令。
-
-```sh
-./build.sh
-open build/PaperDay.app
-```
-
-源码构建的开发版使用系统 Python。若要开启定时，请先把应用放在固定位置，再从该位置启动。
-
-</details>
-
-| 想使用的功能 | 需要的准备 |
-| --- | --- |
-| 论文库、链接导入、筛选和归档 | 直接安装即可。链接导入会联网查询题录 |
-| AI 推荐 | 安装 Codex CLI 并用 ChatGPT 登录。可以先在终端运行 `codex login status` 检查 |
-| 导入、下载和阅读 PDF，生成精读笔记 | 用 Python 3.11 或更高版本运行 `./setup.sh pdf`。生成精读还需要 Codex |
-| 翻译成中文 PDF | 安装 Python 3.11+、Node.js 20+、npm 和 Google Chrome，运行 `./setup.sh`，然后用 `./setup.sh check` 验证。翻译需要 Codex |
-
-完整安装包含 PDF 工具。若系统的 `python3` 版本较旧，可用 `PYTHON=python3.12 ./setup.sh` 指定解释器。安装脚本只在用户目录创建独立环境。应用内置 [paper-translate-html 的排版组件](src/paper-translate-html/)，无需另装个人 Skill。
+需要自己构建或维护旧版运行环境时，请看[开发与测试](docs/development.md)。
 
 ## 使用前须知
 

@@ -1,0 +1,13 @@
+# CPython 3.12, binary-only builds for Apple silicon and Windows x64.
+pyinstaller==6.16.0
+pyinstaller-hooks-contrib==2026.11
+pypdfium2==5.16.1
+pypdf==7.4.2
+pdfminer.six==20260107
+Pillow==13.0.0
+reportlab==4.5.1
+charset-normalizer==3.5.3
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12
+fonttools==4.69.1

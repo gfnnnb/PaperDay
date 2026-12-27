@@ -1,4 +1,5 @@
 .github/workflows/check.yml
+.github/workflows/release.yml
 .gitignore
 Art/Day.png
 Art/Night.png
@@ -13,8 +14,12 @@ docs/images/cover.jpg
 docs/images/home.jpg
 docs/images/library.jpg
 docs/privacy.md
+docs/release.md
 docs/windows.md
+scripts/bundle_codex.py
+scripts/bundle_tools.py
 scripts/check.py
+scripts/freeze.py
 scripts/macos-dmg.sh
 scripts/notices.py
 scripts/package-lock.json
@@ -22,6 +27,8 @@ scripts/package.json
 scripts/package.py
 scripts/release-files.txt
 scripts/requirements.txt
+scripts/standalone.txt
+scripts/windows_zip.py
 setup.sh
 src/Icon.swift
 src/Info.plist
@@ -36,6 +43,7 @@ src/Native/Shell.swift
 src/Native/Store.swift
 src/Native/main.swift
 src/Trash.swift
+src/check_documents.py
 src/chinese.css
 src/chinese.py
 src/downloads.py
@@ -58,10 +66,12 @@ src/paper-translate-html/scripts/source_layout.cjs
 src/paper-translate-html/scripts/source_layout.py
 src/paper_assets.py
 src/platform_io.py
+src/portable_pdf.py
 src/reading.py
 src/removal.py
 src/reports.py
 src/sources.py
+src/tools_runtime.py
 src/translation_skill.py
 tests/ProjectQueueTests.swift
 tests/layout_support.py

@@ -27,14 +27,17 @@ struct ProjectQueueTests {
         let resources=URL(fileURLWithPath:"/Test Directory/PaperDay.app/Contents/Resources")
         let core="/Test Directory/PaperDay.app/Contents/Helpers/PaperDayCore"
         let args=["-I","-B",resources.appendingPathComponent("launch.py").path]
-        for op in ["document","import","state","saveGenerate","remove"] {
+        for op in ["document","import","state","saveGenerate","remove","login"] {
+            let full=DocumentRuntime.command(for:op,resources:resources,env:env,
+                                               exists:{$0.hasSuffix("/Resources/tools/runtime.json")},executable:available)
+            precondition(!full.browserOnly && full.program.path==core && full.arguments.isEmpty)
             let built=DocumentRuntime.command(for:op,resources:resources,env:env,executable:{$0 == core})
-            precondition(built.usesCore && built.program.path==core && built.arguments.isEmpty)
+            precondition(built.browserOnly && built.program.path==core && built.arguments.isEmpty)
             let source=DocumentRuntime.command(for:op,resources:resources,env:env,executable:{_ in false})
-            precondition(!source.usesCore && source.program.path=="/usr/bin/python3" && source.arguments==args)
+            precondition(!source.browserOnly && source.program.path=="/usr/bin/python3" && source.arguments==args)
             let installed=DocumentRuntime.command(for:op,resources:resources,env:env,executable:available)
             if op=="document" || op=="import" {
-                precondition(!installed.usesCore && installed.program.path=="/example/PDF tools/python/bin/python" && installed.arguments==args)
+                precondition(!installed.browserOnly && installed.program.path=="/example/PDF tools/python/bin/python" && installed.arguments==args)
             } else {
                 precondition(installed.program.path==core && installed.arguments.isEmpty)
             }
@@ -42,6 +45,20 @@ struct ProjectQueueTests {
         let legacy=DocumentRuntime.command(for:"document",resources:resources,env:[:],
                                            executable:{$0==core || $0.contains("CodexResearchSkills")})
         precondition(legacy.program.path.hasSuffix("/CodexResearchSkills/python/bin/python") && legacy.arguments==args)
+        let account=Desk()
+        var requests=[String]()
+        account.transmit={msg in requests.append(msg["cmd"] as! String)}
+        account.load()
+        precondition(requests==["state"] && !account.signingIn)
+        account.ready=true
+        account.login()
+        account.login()
+        precondition(requests==["state","login"] && account.signingIn)
+        account.receive(["event":"error","message":"登录超时"],cmd:"login")
+        precondition(!account.signingIn && !account.status && account.loginError=="登录超时")
+        account.login()
+        account.receive(["event":"login","connected":true],cmd:"login")
+        precondition(account.status && !account.signingIn && account.loginError.isEmpty)
         await checkReaders()
         desk.lib.papers=[
             paper("plain",translated:false,saved:1),paper("newest"),
@@ -126,16 +143,16 @@ struct ProjectQueueTests {
         linked.pdf="https://arxiv.org/pdf/2601.12345"
         linked.original="https://arxiv.org/abs/2601.12345"
         linked.url="https://iclr.cc/virtual/2026/poster/123"
-        precondition(linked.browserOriginal(usingCore:true)==nil)
+        precondition(linked.browserOriginal(browserOnly:true)==nil)
         linked.hasPDF=false
-        precondition(linked.browserOriginal(usingCore:false)==nil)
-        precondition(linked.browserOriginal(usingCore:true)?.absoluteString==linked.pdf)
+        precondition(linked.browserOriginal(browserOnly:false)==nil)
+        precondition(linked.browserOriginal(browserOnly:true)?.absoluteString==linked.pdf)
         linked.pdf="file:///tmp/a.pdf"
-        precondition(linked.browserOriginal(usingCore:true)?.absoluteString==linked.original)
+        precondition(linked.browserOriginal(browserOnly:true)?.absoluteString==linked.original)
         linked.original="https://arxiv.org.evil.invalid"
-        precondition(linked.browserOriginal(usingCore:true)?.absoluteString==linked.url)
+        precondition(linked.browserOriginal(browserOnly:true)?.absoluteString==linked.url)
         linked.url="https://arxiv.org:1234/"
-        precondition(linked.browserOriginal(usingCore:true)==nil)
+        precondition(linked.browserOriginal(browserOnly:true)==nil)
         let desk=Desk()
         desk.lib.papers=[paper("new"),paper("read",25)]
         let wps=URL(fileURLWithPath:"/WPS.app",isDirectory:true)

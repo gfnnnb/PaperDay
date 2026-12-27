@@ -3,7 +3,6 @@ import re
 from collections import Counter
 from difflib import SequenceMatcher
 
-import pymupdf as fitz
 import paper_assets
 from sources import UserError
 import translation_skill as skill
@@ -229,6 +228,8 @@ def markdown(rows,assets):
 
 
 def compose(out,p,texts,assets,folder,source,signature,progress,offline,plan):
+    from reading import pdf_module
+    fitz=pdf_module()
     if len(texts)!=len(assets):raise UserError('译稿不完整，已保留原文。')
     if offline:texts=clean_cache(texts,plan)
     rows=manuscript(p,texts,assets,offline)

@@ -9,9 +9,14 @@ import tempfile
 import concurrent.futures
 import unicodedata
 import platform_io
+import tools_runtime
 from sources import ROOT,CONFERENCES,UserError,norm,key,detail,neurips_links
 
 def codex_path():
+    if tools_runtime.BUNDLED:
+        bundled=tools_runtime.TOOLS/'codex'/('codex.exe' if platform_io.WINDOWS else 'codex')
+        if bundled.is_file() and (platform_io.WINDOWS or os.access(bundled,os.X_OK)):
+            return str(bundled)
     if platform_io.WINDOWS:
         return platform_io.windows_codex()
     for loc in [
@@ -30,11 +35,11 @@ def codex_command():
     return [path]
 
 def env():
-    keys=['HOME','USER','LOGNAME','TMPDIR','LANG','LC_ALL','PATH','HTTPS_PROXY','HTTP_PROXY','ALL_PROXY','NO_PROXY','SSL_CERT_FILE']
+    keys=['HOME','USER','LOGNAME','TMPDIR','LANG','LC_ALL','PATH','HTTPS_PROXY','HTTP_PROXY','ALL_PROXY','NO_PROXY','SSL_CERT_FILE','CODEX_HOME']
     if platform_io.WINDOWS:
         keys+=['SYSTEMROOT','WINDIR','COMSPEC','PATHEXT','USERNAME','USERPROFILE','LOCALAPPDATA',
                'APPDATA','PROGRAMFILES','PROGRAMFILES(X86)','PROGRAMDATA','HOMEDRIVE','HOMEPATH',
-               'TEMP','TMP','CODEX_HOME','PROCESSOR_ARCHITECTURE']
+               'TEMP','TMP','PROCESSOR_ARCHITECTURE']
     return {k:v for k,v in os.environ.items() if k in keys}
 
 _login_ok=False
@@ -52,6 +57,26 @@ def connected():
     except Exception:
         return False
 
+def start_login():
+    """Called only from the user's login button. The CLI owns the browser flow."""
+    command=codex_command()
+    if not command:
+        raise UserError('未找到 Codex，请重新安装完整版 PaperDay 或安装 Codex CLI。')
+    ROOT.mkdir(parents=True,exist_ok=True)
+    if connected():
+        return True
+    try:
+        # OAuth links and account details must never reach logs or the local UI.
+        p=subprocess.run([*command,'login'],cwd=ROOT,env=env(),timeout=180,
+                         stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired:
+        raise UserError('登录超时，请重新点击「登录 Codex」并在浏览器中完成登录。') from None
+    except OSError:
+        raise UserError('无法启动 Codex 登录，请检查应用是否完整。') from None
+    if p.returncode or not connected():
+        raise UserError('未完成登录，请检查默认浏览器和网络，然后用 ChatGPT 重新登录。')
+    return True
+
 def obj(**fields):
     return dict(type='object',properties=fields,required=list(fields),additionalProperties=False)
 def arr(t): return dict(type='array',items=t)
@@ -60,8 +85,7 @@ FORMAT=obj(picks=arr(obj(id={'type':'integer'},zh=S,tag=S,highlights=arr(obj(tex
 
 def infer(prompt,schema,timeout=150):
     if not connected():
-        if platform_io.WINDOWS: raise UserError('请在终端运行 codex login，使用 ChatGPT 登录后再试。')
-        raise UserError('未检测到 ChatGPT 登录。请先在这台 Mac 的 Codex 中使用 ChatGPT 登录。')
+        raise UserError('请点击「登录 Codex」，在浏览器中使用 ChatGPT 登录后再试。')
     launcher=codex_command()
     if not launcher:raise UserError('未找到 Codex CLI，请检查安装和 PATH。')
     with tempfile.TemporaryDirectory(prefix='paperday-') as tmp:
@@ -79,6 +103,9 @@ def infer(prompt,schema,timeout=150):
             raise UserError('无法启动 Codex CLI，请检查本机安装。') from exc
         if p.returncode or not (f/'result.json').exists():
             error=p.stderr.lower()
+            if any(t in error for t in (b'unexpected argument',b'unrecognized option',b'unknown feature')):
+                # Do not retry with weaker isolation on an older user-installed CLI.
+                raise UserError('Codex CLI 版本不兼容，请更新 Codex 或安装完整版 PaperDay。')
             if any(t in error for t in (b'usage limit',b'rate limit',b'quota exceeded')):
                 raise UserError('当前 Codex 额度或请求频率受限，请稍后重试。')
             raise UserError('Codex 未返回结果，请检查 ChatGPT 登录和网络后重试。')

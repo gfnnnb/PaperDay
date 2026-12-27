@@ -206,7 +206,16 @@ struct Settings:View{
     @ViewState var size=15
     var body:some View{
         SheetTitle("偏好设置")
-        HStack{Circle().fill(d.status ? Color.green:Color.orange).frame(width:7,height:7);Text(d.status ? "Codex 已连接":"Codex 未连接");Spacer();Button("推荐条件"){d.panel = .sources}.buttonStyle(.link).disabled(d.isRunning)}.padding(.bottom,16)
+        HStack{
+            Circle().fill(d.status ? Color.green:Color.orange).frame(width:7,height:7)
+            if d.status {Text("Codex 已连接")}
+            else {Button(d.loginLabel){d.login()}.buttonStyle(.link).disabled(d.signingIn || d.busy || d.saving)}
+            Spacer()
+            Button("推荐条件"){d.panel = .sources}.buttonStyle(.link).disabled(d.isRunning)
+        }.padding(.bottom,16)
+        if !d.status && !d.loginError.isEmpty {
+            Text(d.loginError).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal:false,vertical:true)
+        }
         VStack(spacing:0){
             Toggle(isOn:$enabled){
                 VStack(alignment:.leading,spacing:5){

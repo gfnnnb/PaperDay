@@ -22,14 +22,14 @@ struct PendingPDF {
 }
 
 extension Paper {
-    func browserOriginal(usingCore:Bool) -> URL? {
-        guard usingCore, hasPDF != true else {return nil}
+    func browserOriginal(browserOnly:Bool) -> URL? {
+        guard browserOnly, hasPDF != true else {return nil}
         return [pdf,original,url].lazy.compactMap(Self.sourceURL).first
     }
 
     var browserOriginal:URL? {
         guard hasPDF != true, let resources=Bundle.main.resourceURL else {return nil}
-        return browserOriginal(usingCore:DocumentRuntime.command(for:"document", resources:resources).usesCore)
+        return browserOriginal(browserOnly:DocumentRuntime.command(for:"document", resources:resources).browserOnly)
     }
 }
 
