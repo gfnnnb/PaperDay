@@ -28,6 +28,7 @@ if [[ -n "${PAPERDAY_CORE:-}" ]]; then
   codesign --force --sign - "$app/Helpers/PaperDayCore"
 fi
 cp src/Info.plist "$app/"
+cp LICENSE "$res/LICENSE.txt"
 cp src/*.py src/chinese.css "$res/"
 cp Art/Day.png Art/Night.png "$res/"
 cp "src/$layout/"{SKILL.md,LICENSE} "$res/$layout/"

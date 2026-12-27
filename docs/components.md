@@ -1,6 +1,6 @@
 # 依赖与素材
 
-PaperDay 主项目暂未选定许可证。以下组件独立保留各自的许可和来源。
+PaperDay 主项目采用 [MIT 许可证](../LICENSE)。自 3.0.1 起，Windows 解压目录和 Mac 应用的 `Contents/Resources` 下均包含 `LICENSE.txt`。第三方组件沿用各自的许可证，相关声明见 `NOTICES.txt` 和各组件目录。
 
 ## 3.0 发布包
 

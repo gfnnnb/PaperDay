@@ -4,6 +4,7 @@
 Art/Day.png
 Art/Night.png
 Art/README.md
+LICENSE
 PaperDay.cmd
 README.md
 build.sh

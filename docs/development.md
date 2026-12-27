@@ -48,6 +48,8 @@ PYTHON="$PWD/.venv/bin/python" ./scripts/macos-dmg.sh
 
 ## 旧版源码模式的可选文档工具
 
+旧版 `setup.sh` 会安装 PyMuPDF，它有独立的[许可条款](components.md)。分发完整包请使用上面的 PDFium 构建步骤。
+
 只需要导入 PDF 和精读时运行 `PYTHON=python3.12 ./setup.sh pdf`。翻译需要完整工具、Node.js 20+、npm 和应用程序目录中的 Google Chrome。
 
 ```sh

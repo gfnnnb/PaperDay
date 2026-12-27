@@ -4,7 +4,7 @@
 
 **[下载 Windows x64 · ZIP](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-Windows-x64.zip)　　[下载 macOS · Apple 芯片 · DMG](https://github.com/gfnnnb/PaperDay/releases/latest/download/PaperDay-macOS-arm64.dmg)**
 
-[发行说明](https://github.com/gfnnnb/PaperDay/releases/latest)　·　[Windows 指南](docs/windows.md)　·　[Mac 指南](docs/guide.md)　·　[数据与隐私](docs/privacy.md)　·　[开发与测试](docs/development.md)
+[MIT 开源许可](LICENSE)　·　[发行说明](https://github.com/gfnnnb/PaperDay/releases/latest)　·　[Windows 指南](docs/windows.md)　·　[Mac 指南](docs/guide.md)　·　[数据与隐私](docs/privacy.md)　·　[开发与测试](docs/development.md)
 
 </div>
 
@@ -58,4 +58,7 @@
 - 书库保存在本机。推荐使用研究关键词、候选题录和摘要。翻译与精读在确认后将可提取的论文文字发给 Codex，可能使用订阅额度。请只处理有权分享的内容。
 - Windows 书库在 `%LOCALAPPDATA%\PaperDay`。macOS 新用户的项目和归档在 `~/Documents/PaperDay/`。可选的 Obsidian 自动写入默认关闭。详见[数据与隐私](docs/privacy.md)。
 - 受限来源可能要求手动下载。扫描件需先做 OCR。模型可能误读图表、公式或指标，重要结论请回看原文。
-- 主项目许可证尚未确定。组件来源与各自的许可说明见[依赖与素材](docs/components.md)。
+
+## 开源许可
+
+PaperDay 采用 [MIT 许可证](LICENSE)。欢迎使用、修改和再发布，也可以用于商业项目。复制或分发本软件或其实质性部分时，请保留版权和许可声明。第三方组件按[各自的许可证](docs/components.md)分发。

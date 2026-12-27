@@ -23,6 +23,7 @@ def build():
         stage=Path(tmp)
         folder=stage/'bin'
         run('scripts/freeze.py',stage)
+        shutil.copyfile(ROOT/'LICENSE',folder/'LICENSE.txt')
         run('scripts/notices.py',folder/'NOTICES.txt')
         run('scripts/bundle_tools.py',folder/'tools')
         # Include the same reviewed translation rules and assets as the Mac app.
@@ -42,6 +43,8 @@ def build():
         installed=stage/'论文 PaperDay'
         with zipfile.ZipFile(package) as z:
             z.extractall(installed)
+        if (installed/'LICENSE.txt').read_bytes()!=(ROOT/'LICENSE').read_bytes():
+            raise RuntimeError('Missing or incorrect PaperDay license in Windows package')
         exe=installed/'PaperDay.exe'
         subprocess.run([exe,'--check-documents'],cwd=installed,check=True,timeout=240)
         run('tests/smoke_windows.py',exe,'--with-pdf')

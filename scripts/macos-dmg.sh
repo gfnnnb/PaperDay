@@ -23,6 +23,7 @@ app="$stage/volume/PaperDay.app"
 mv "$stage/build/PaperDay.app" "$app"
 ln -s /Applications "$stage/volume/Applications"
 codesign --verify --deep --strict "$app"
+cmp LICENSE "$app/Contents/Resources/LICENSE.txt"
 # Check the actual relocated helper. Sync avoids login, network and launchd.
 printf '%s\n' '{"cmd":"sync"}' | "$app/Contents/Helpers/PaperDayCore" | \
   "$python" -IB -c 'import json,sys
