@@ -20,6 +20,11 @@ flags=(-swift-version 5 -target arm64-apple-macosx14.0)
 swiftc "$flags[@]" -O src/Native/*.swift -o "$app/MacOS/PaperDay"
 swiftc "$flags[@]" -O src/Trash.swift -o "$app/Helpers/PaperDayTrash"
 codesign --force --sign - "$app/Helpers/PaperDayTrash"
+if [[ -n "${PAPERDAY_CORE:-}" ]]; then
+  install -m 755 "$PAPERDAY_CORE" "$app/Helpers/PaperDayCore"
+  cp "$(dirname "$PAPERDAY_CORE")/NOTICES.txt" "$res/"
+  codesign --force --sign - "$app/Helpers/PaperDayCore"
+fi
 cp src/Info.plist "$app/"
 cp src/*.py src/chinese.css "$res/"
 cp Art/Day.png Art/Night.png "$res/"

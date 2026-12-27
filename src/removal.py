@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 
 import reading
@@ -13,7 +14,9 @@ from sources import UserError
 
 
 def trash(stage):
-    helper=Path(__file__).resolve().parent.parent/'Helpers'/'PaperDayTrash'
+    helpers=(Path(sys.executable).resolve().parent if getattr(sys,'frozen',False)
+             else Path(__file__).resolve().parent.parent/'Helpers')
+    helper=helpers/'PaperDayTrash'
     result=subprocess.run([str(helper),str(stage)],capture_output=True)
     if result.returncode or stage.exists():
         raise UserError('无法移到废纸篓。请检查文件权限后重试。')

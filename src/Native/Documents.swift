@@ -21,6 +21,18 @@ struct PendingPDF {
     }
 }
 
+extension Paper {
+    func browserOriginal(usingCore:Bool) -> URL? {
+        guard usingCore, hasPDF != true else {return nil}
+        return [pdf,original,url].lazy.compactMap(Self.sourceURL).first
+    }
+
+    var browserOriginal:URL? {
+        guard hasPDF != true, let resources=Bundle.main.resourceURL else {return nil}
+        return browserOriginal(usingCore:DocumentRuntime.command(for:"document", resources:resources).usesCore)
+    }
+}
+
 extension Desk {
     var busy:Bool {removing || isRunning || !documentProgress.isEmpty}
     var unreadCount:Int {lib.filed.filter{!$0.inArchive && $0.finished==0}.count}
@@ -56,6 +68,11 @@ extension Desk {
         guard !busy else {say("请等当前任务结束");return}
         if task=="translate" && p.hasTranslation==true {beginDocument("showTranslation",p:p);return}
         if task=="review" && p.hasReview==true {beginDocument("showReview",p:p);return}
+        if task=="open",let url=p.browserOriginal {
+            if NSWorkspace.shared.open(url) {markOnOpen(p.uid)}
+            else {say("无法在浏览器打开原文")}
+            return
+        }
         if !p.canOpen || (p.hasPDF != true && pendingPDF[p.uid] != nil) {
             if task=="open" && !p.canOpen {attach(p);return}
             let reason=pendingPDF[p.uid]?.reason ?? "暂无 PDF 直链，请先手动下载原文"
@@ -178,13 +195,17 @@ extension Desk {
         }
     }
 
+    func markOnOpen(_ readID:String?) {
+        // The user may have finished or removed the paper while its reader launched.
+        if let id=readID,lib.papers.first(where:{$0.uid==id})?.finished==0 {
+            transmit?(["cmd":"mark","uid":id,"field":"finished","value":false,"reading":true,"onOpen":true])
+        }
+    }
+
     func tryPDFReaders(wps:URL?,fallback:URL?,readID:String?,open:(URL) async -> Bool) async -> Bool {
         for reader in [wps,fallback == wps ? nil:fallback].compactMap({$0}) {
             guard await open(reader) else{continue}
-            // The user may have finished or removed the paper while its reader launched.
-            if let id=readID,lib.papers.first(where:{$0.uid==id})?.finished==0 {
-                transmit?(["cmd":"mark","uid":id,"field":"finished","value":false,"reading":true,"onOpen":true])
-            }
+            markOnOpen(readID)
             return true
         }
         return false
@@ -223,6 +244,7 @@ struct DocumentBar:View {
     let p:Paper
     let compact:Bool
     var body:some View{
+        let canOpen=p.canOpen || p.browserOriginal != nil
         HStack(spacing:compact ? 4:9){
             Button{d.request("translate",p)}label:{
                 HStack(spacing:7){
@@ -239,10 +261,10 @@ struct DocumentBar:View {
             }.buttonStyle(QuietButton(radius:19))
                 .help(p.hasReview==true ? "打开精读笔记":"整理关键实验、基线与结果，附引句和页码")
             Button{d.request("open",p)}label:{
-                Text(p.canOpen ? "原文":"关联 PDF").font(.system(size:14,weight:.medium))
+                Text(canOpen ? "原文":"关联 PDF").font(.system(size:14,weight:.medium))
                     .padding(.horizontal,10).frame(height:36)
             }.buttonStyle(QuietButton(radius:18))
-                .help(p.canOpen ? "打开原文，首次打开标为阅读中":"选择已下载的本机 PDF")
+                .help(canOpen ? "打开原文，首次打开标为阅读中":"选择已下载的本机 PDF")
             Spacer(minLength:0)
             QuietIcon(p.inArchive ? "tray.and.arrow.up":"archivebox",p.inArchive ? "移出归档":"归档"){d.archive(p)}
             Menu{

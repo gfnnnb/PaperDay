@@ -75,6 +75,11 @@ struct Paper:Codable,Identifiable {
     var projectName:String {projectKey.isEmpty ? "未分组":projectKey}
     var inArchive:Bool {(archived ?? 0)>0}
     var canOpen:Bool {hasPDF==true || !pdf.isEmpty}
+    static func sourceURL(_ link:String) -> URL? {
+        let allowed=["neurips.cc","iclr.cc","icml.cc","cvpr.thecvf.com","openaccess.thecvf.com","arxiv.org","doi.org","openreview.net","api2.openreview.net","proceedings.neurips.cc","papers.nips.cc","proceedings.mlr.press"]
+        guard let url=URL(string:link),url.scheme=="https",let host=url.host,allowed.contains(host),url.user==nil,url.password==nil,url.port==nil else {return nil}
+        return url
+    }
     var title:String
     var venue:String
     var year:String
@@ -368,8 +373,7 @@ final class Desk:ObservableObject {
         if visible.isEmpty {focus=false}
     }
     func open(_ link:String) {
-        let allowed=["neurips.cc","iclr.cc","icml.cc","cvpr.thecvf.com","openaccess.thecvf.com","arxiv.org","doi.org","openreview.net","api2.openreview.net","proceedings.neurips.cc","papers.nips.cc","proceedings.mlr.press"]
-        guard let url=URL(string:link),url.scheme=="https",let host=url.host,allowed.contains(host),url.user==nil,url.password==nil,url.port==nil else {say("链接不可用");return}
+        guard let url=Paper.sourceURL(link) else {say("链接不可用");return}
         NSWorkspace.shared.open(url)
     }
     func copyPaper(){

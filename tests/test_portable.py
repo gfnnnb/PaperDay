@@ -11,6 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 import engine
 import model
 import reading
+import removal
 import translation_skill as skill
 from sources import UserError
 
@@ -27,6 +28,20 @@ class Location(unittest.TestCase):
 
     def test_clean_start(self):
         self.assertEqual(engine.archive_location(self.db,self.docs),self.docs/'PaperDay')
+
+    def test_frozen_helpers_use_stable_paths(self):
+        with tempfile.TemporaryDirectory() as temp:
+            helpers=Path(temp).resolve()/'My Apps/PaperDay.app/Contents/Helpers'
+            core=helpers/'PaperDayCore'
+            stage=Path(temp)/'removed'
+            with patch.object(sys,'frozen',True,create=True), patch.object(sys,'executable',str(core)), \
+                 patch.object(removal.subprocess,'run') as run:
+                self.assertEqual(engine.daily_command(),[str(core),'--daily'])
+                run.return_value.returncode=0
+                run.return_value.stdout=b''
+                removal.trash(stage)
+                run.assert_called_once_with([str(helpers/'PaperDayTrash'),str(stage)],capture_output=True)
+        self.assertEqual(engine.daily_command(),['/usr/bin/python3','-I','-B',str(engine.BASE/'launch.py'),'--daily'])
 
     def test_existing_root_retained_when_records_change(self):
         old = self.docs/'Existing library'

@@ -27,6 +27,18 @@ xcrun --sdk macosx --show-sdk-version
 
 脚本会编译应用及废纸篓辅助程序、生成图标、执行临时签名和校验，成功后替换构建目录里的旧版 PaperDay.app。不会安装应用、注册定时任务或下载依赖。
 
+## 构建 macOS 发行包
+
+在 Apple 芯片 Mac 上创建干净的 Python 3.12 环境后运行以下命令。
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install pyinstaller==6.16.0
+PYTHON="$PWD/.venv/bin/python" ./scripts/macos-dmg.sh
+```
+
+脚本将基础引擎打包为 `Contents/Helpers/PaperDayCore`，签名后在临时空书库运行同步检查，再创建并校验 `dist/PaperDay-macOS-arm64.dmg`。文档任务仍优先使用已安装的可选运行环境。构建不会修改本机已安装的应用或注册后台任务。
+
 ## 文档工具
 
 只需要导入 PDF 和精读时运行 `PYTHON=python3.12 ./setup.sh pdf`。翻译需要完整工具、Node.js 20+、npm 和应用程序目录中的 Google Chrome。
@@ -75,4 +87,4 @@ runtime="${PAPERDAY_RUNTIME:-$HOME/Library/Application Support/PaperDay/runtime}
 
 运行 `/usr/bin/python3 -IB scripts/package.py`。脚本只打包[文件清单](../scripts/release-files.txt)中的源码、测试、文档与素材，检查链接、路径和常见误提交内容，输出带 SHA-256 的源码 ZIP 到 `dist/`。新增源码时请同步更新清单。
 
-公开前请检查许可证、组件声明和截图。工作流在 macOS 检查源码包、原生逻辑和签名构建，在 Windows 检查推荐与归档、源码启动和可执行文件。主分支成功的 Windows 构建提供预览包，不调用真实模型。
+公开前请检查许可证、组件声明和截图。工作流在 macOS 检查源码包、原生逻辑和签名构建，在 Windows 检查推荐与归档、源码启动和可执行文件。主分支通过后分别保留 Windows 轻量版 ZIP 和 Mac 磁盘映像。构建不会自动发布 Release，也不调用真实模型。

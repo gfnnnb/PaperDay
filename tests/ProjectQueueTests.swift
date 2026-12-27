@@ -24,6 +24,24 @@ struct ProjectQueueTests {
         precondition(DocumentRuntime.python(for:"import",env:env,executable:{_ in false}).path=="/usr/bin/python3")
         precondition(DocumentRuntime.python(for:"state",env:env,executable:available).path=="/usr/bin/python3")
         precondition(DocumentRuntime.python(for:"document",env:[:],executable:available).path.hasSuffix("/PaperDay/runtime/python/bin/python"))
+        let resources=URL(fileURLWithPath:"/Test Directory/PaperDay.app/Contents/Resources")
+        let core="/Test Directory/PaperDay.app/Contents/Helpers/PaperDayCore"
+        let args=["-I","-B",resources.appendingPathComponent("launch.py").path]
+        for op in ["document","import","state","saveGenerate","remove"] {
+            let built=DocumentRuntime.command(for:op,resources:resources,env:env,executable:{$0 == core})
+            precondition(built.usesCore && built.program.path==core && built.arguments.isEmpty)
+            let source=DocumentRuntime.command(for:op,resources:resources,env:env,executable:{_ in false})
+            precondition(!source.usesCore && source.program.path=="/usr/bin/python3" && source.arguments==args)
+            let installed=DocumentRuntime.command(for:op,resources:resources,env:env,executable:available)
+            if op=="document" || op=="import" {
+                precondition(!installed.usesCore && installed.program.path=="/example/PDF tools/python/bin/python" && installed.arguments==args)
+            } else {
+                precondition(installed.program.path==core && installed.arguments.isEmpty)
+            }
+        }
+        let legacy=DocumentRuntime.command(for:"document",resources:resources,env:[:],
+                                           executable:{$0==core || $0.contains("CodexResearchSkills")})
+        precondition(legacy.program.path.hasSuffix("/CodexResearchSkills/python/bin/python") && legacy.arguments==args)
         await checkReaders()
         desk.lib.papers=[
             paper("plain",translated:false,saved:1),paper("newest"),
@@ -104,6 +122,20 @@ struct ProjectQueueTests {
 
     @MainActor
     static func checkReaders() async {
+        var linked=paper("link")
+        linked.pdf="https://arxiv.org/pdf/2601.12345"
+        linked.original="https://arxiv.org/abs/2601.12345"
+        linked.url="https://iclr.cc/virtual/2026/poster/123"
+        precondition(linked.browserOriginal(usingCore:true)==nil)
+        linked.hasPDF=false
+        precondition(linked.browserOriginal(usingCore:false)==nil)
+        precondition(linked.browserOriginal(usingCore:true)?.absoluteString==linked.pdf)
+        linked.pdf="file:///tmp/a.pdf"
+        precondition(linked.browserOriginal(usingCore:true)?.absoluteString==linked.original)
+        linked.original="https://arxiv.org.evil.invalid"
+        precondition(linked.browserOriginal(usingCore:true)?.absoluteString==linked.url)
+        linked.url="https://arxiv.org:1234/"
+        precondition(linked.browserOriginal(usingCore:true)==nil)
         let desk=Desk()
         desk.lib.papers=[paper("new"),paper("read",25)]
         let wps=URL(fileURLWithPath:"/WPS.app",isDirectory:true)

@@ -193,6 +193,12 @@ def validate(data):
     except ValueError: raise UserError('请选择更新时间。')
     return cfg
 
+def daily_command():
+    # A one-file build unpacks __file__ to a temporary directory on every run.
+    if getattr(sys,'frozen',False):
+        return [str(Path(sys.executable).resolve()),'--daily']
+    return ['/usr/bin/python3','-I','-B',str(BASE/'launch.py'),'--daily']
+
 def schedule(cfg):
     # Invoked only when the user changes the opt-in time or switch.
     if platform_io.WINDOWS: raise UserError('Windows 轻量版仅支持手动推荐。')
@@ -208,7 +214,7 @@ def schedule(cfg):
     if not cfg['auto']: return
     hour,minute=map(int,cfg['at'].split(':'))
     PLIST.parent.mkdir(parents=True,exist_ok=True)
-    job={'Label':LABEL,'ProgramArguments':['/usr/bin/python3','-I','-B',str(BASE/'launch.py'),'--daily'],
+    job={'Label':LABEL,'ProgramArguments':daily_command(),
          'StartCalendarInterval':dict(Hour=hour,Minute=minute),'ProcessType':'Background',
          'StandardErrorPath':str(ROOT/'daily-error.log'),'EnvironmentVariables':{'LANG':'en_US.UTF-8'}}
     try:

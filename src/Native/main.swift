@@ -112,7 +112,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let op=msg["cmd"] as? String,let input=try? JSONSerialization.data(withJSONObject:msg) else{return}
         let isRun=op=="saveGenerate" || op=="document"
         if isRun {stopRequested=false;generation=nil}
-        let script = resources.appendingPathComponent("launch.py").path
+        let resourceDirectory = resources
         DispatchQueue.global(qos:.userInitiated).async { [self] in
             defer {
                 if isRun || op=="remove" { DispatchQueue.main.async { [self] in
@@ -121,9 +121,10 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 }}
             }
             let task=Process(), writer=Pipe(), reader=Pipe()
-            task.executableURL = DocumentRuntime.python(for:op)
-            task.arguments=["-I","-B",script]
-            task.currentDirectoryURL=Bundle.main.resourceURL
+            let command = DocumentRuntime.command(for:op, resources:resourceDirectory)
+            task.executableURL = command.program
+            task.arguments = command.arguments
+            task.currentDirectoryURL = resourceDirectory
             task.standardInput=writer
             task.standardOutput=reader
             task.standardError=FileHandle.standardError
@@ -153,9 +154,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 if !gotFinal {
                     if isRun && DispatchQueue.main.sync(execute: { self.stopRequested }) {
                         DispatchQueue.main.async {self.desk.receive(["event":"cancelled"],cmd:op)}
-                    } else {DispatchQueue.main.async {self.desk.fail(op,"请检查 Mac 的 Python 3 与命令行工具。")}}
+                    } else {DispatchQueue.main.async {self.desk.fail(op,"本地服务意外退出，请检查应用和文档运行环境。")}}
                 }
-            } catch { DispatchQueue.main.async {self.desk.fail(op,"无法启动本地服务，请检查命令行工具。")} }
+            } catch { DispatchQueue.main.async {self.desk.fail(op,"无法启动本地服务，请确认应用已完整安装。")} }
         }
     }
 }

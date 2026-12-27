@@ -21,6 +21,21 @@ jobs:
         run: ./tests/project-queue.zsh
       - name: Build and verify the signed bundle
         run: ./build.sh
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: arm64
+      - name: Build the standalone macOS disk image and check the embedded library
+        run: |
+          python -m pip install pyinstaller==6.16.0
+          PYTHON="$(command -v python)" ./scripts/macos-dmg.sh
+      - name: Save the macOS disk image
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: PaperDay-macOS-arm64
+          path: dist/PaperDay-macOS-arm64.dmg
+          if-no-files-found: error
   windows:
     runs-on: windows-latest
     timeout-minutes: 12
@@ -55,10 +70,14 @@ jobs:
           --add-data "Art/Day.png:Art" windows/server.py
       - name: Start the executable and check the local library
         run: python -X utf8 -IB tests/smoke_windows.py dist/PaperDay.exe
+      - name: Include runtime notices
+        run: python -IB scripts/notices.py dist/NOTICES.txt
       - name: Save Windows preview
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: PaperDay-Windows-x64
-          path: dist/PaperDay.exe
+          path: |
+            dist/PaperDay.exe
+            dist/NOTICES.txt
           if-no-files-found: error

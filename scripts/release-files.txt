@@ -15,6 +15,8 @@ docs/images/library.jpg
 docs/privacy.md
 docs/windows.md
 scripts/check.py
+scripts/macos-dmg.sh
+scripts/notices.py
 scripts/package-lock.json
 scripts/package.json
 scripts/package.py
